@@ -110,6 +110,7 @@ const handleSearch = query => {
       v-else-if="!hasNoLiveChatCampaigns"
       :campaigns="paginatedCampaigns"
       is-live-chat-type
+      show-delete
       @edit="handleEdit"
       @delete="handleDelete"
     />

@@ -33,7 +33,7 @@ class InboxMigration < ApplicationRecord
   belongs_to :destination_inbox, class_name: 'Inbox'
   belongs_to :user, optional: true
 
-  enum status: {
+  enum :status, {
     queued: 0,
     running: 1,
     completed: 2,

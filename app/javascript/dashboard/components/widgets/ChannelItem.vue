@@ -1,6 +1,7 @@
 <script setup>
 import { computed } from 'vue';
 import { useI18n } from 'vue-i18n';
+import { useAccount } from 'dashboard/composables/useAccount';
 import ChannelSelector from '../ChannelSelector.vue';
 
 const props = defineProps({
@@ -19,6 +20,7 @@ const props = defineProps({
 });
 
 const emit = defineEmits(['channelItemClick']);
+const { isOnChatwootCloud } = useAccount();
 
 const { t } = useI18n();
 
@@ -40,7 +42,10 @@ const hasEvolutionConfigured = computed(() => {
 
 const isActive = computed(() => {
   const { key } = props.channel;
-  if (!props.enabledFeatures || Object.keys(props.enabledFeatures).length === 0) {
+  if (
+    !props.enabledFeatures ||
+    Object.keys(props.enabledFeatures).length === 0
+  ) {
     return false;
   }
   if (key === 'website') {
@@ -119,6 +124,16 @@ const isBeta = computed(() => {
   return ['tiktok', 'voice', 'whatsapp_call'].includes(props.channel.key);
 });
 
+const canRequestTiktokAccess = computed(() => {
+  return (
+    props.channel.key === 'tiktok' &&
+    isOnChatwootCloud.value &&
+    hasTiktokConfigured.value &&
+    Object.keys(props.enabledFeatures).length > 0 &&
+    !props.enabledFeatures.channel_tiktok
+  );
+});
+
 const hasVoiceBadge = computed(() => {
   return (
     ['voice', 'whatsapp_call'].includes(props.channel.key) &&
@@ -127,6 +142,11 @@ const hasVoiceBadge = computed(() => {
 });
 
 const onItemClick = () => {
+  if (canRequestTiktokAccess.value) {
+    window.$chatwoot?.toggle();
+    return;
+  }
+
   if (isActive.value) {
     emit('channelItemClick', props.channel.key);
   }
@@ -142,7 +162,7 @@ const onItemClick = () => {
     :is-unavailable="isUnavailable"
     :is-beta="isBeta"
     :has-voice-badge="hasVoiceBadge"
-    :disabled="!isActive"
+    :disabled="!isActive && !canRequestTiktokAccess"
     @click="onItemClick"
   />
 </template>

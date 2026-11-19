@@ -20,6 +20,7 @@ export default {
           name: 'automation_list',
           component: Automation,
           meta: {
+            reuseOnQueryChange: true,
             featureFlag: FEATURE_FLAGS.AUTOMATIONS,
             // CommMate: Allow administrators or users with settings_automation_manage permission
             permissions: ['administrator', 'settings_automation_manage'],

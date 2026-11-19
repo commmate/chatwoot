@@ -57,6 +57,24 @@ class CampaignDeliveryReport < ApplicationRecord
     end
   end
 
+  def record_whatsapp_result!(contact:, source_id: nil, error: nil)
+    with_lock do
+      yield if block_given?
+
+      if source_id.present?
+        message_mappings.find_or_create_by!(whatsapp_message_id: source_id) do |mapping|
+          mapping.contact = contact
+          mapping.status = 'sent'
+        end
+        self.succeeded += 1
+      else
+        self.failed += 1
+        record_error(code: error[:code], message: error[:message], details: error[:details], fbtrace_id: error[:fbtrace_id])
+      end
+      save!
+    end
+  end
+
   def delivery_errors?
     failed.positive?
   end

@@ -34,67 +34,62 @@ class InboxPolicy < ApplicationPolicy
     true
   end
 
+  def message_templates?
+    true
+  end
+
   def campaigns?
-    @account_user.administrator? || has_campaign_permission?
+    @account_user.administrator? || campaign_permission?
   end
 
   def create?
     # CommMate: Allow administrators or users with settings_inboxes_manage permission
-    @account_user.administrator? || has_inboxes_manage_permission?
+    @account_user.administrator? || inboxes_manage_permission?
   end
 
   def update?
     # CommMate: Allow administrators or users with settings_inboxes_manage permission
-    @account_user.administrator? || has_inboxes_manage_permission?
+    @account_user.administrator? || inboxes_manage_permission?
   end
 
   def destroy?
     # CommMate: Allow administrators or users with settings_inboxes_manage permission
-    @account_user.administrator? || has_inboxes_manage_permission?
+    @account_user.administrator? || inboxes_manage_permission?
   end
 
   def set_agent_bot?
     # CommMate: Allow administrators or users with settings_inboxes_manage permission
-    @account_user.administrator? || has_inboxes_manage_permission?
+    @account_user.administrator? || inboxes_manage_permission?
   end
 
   def avatar?
     # CommMate: Allow administrators or users with settings_inboxes_manage permission
-    @account_user.administrator? || has_inboxes_manage_permission?
+    @account_user.administrator? || inboxes_manage_permission?
   end
 
   def sync_templates?
     # CommMate: Allow administrators or users with templates_manage permission
-    @account_user.administrator? || has_templates_permission?
+    @account_user.administrator? || templates_permission?
+  end
+
+  def whatsapp_business_management_token?
+    @account_user.administrator?
   end
 
   def health?
-    @account_user.administrator? || has_inboxes_manage_permission?
+    @account_user.administrator? || inboxes_manage_permission?
   end
 
   # CommMate: Allow templates_manage permission for managing WhatsApp templates
   def manage_templates?
-    @account_user.administrator? || has_templates_permission?
-  end
-
-  private
-
-  # CommMate: Check if user has templates_manage via per-user access_permissions
-  def has_templates_permission?
-    @account_user.permissions.include?('templates_manage')
-  end
-
-  # CommMate: Check if user has settings_inboxes_manage permission
-  def has_inboxes_manage_permission?
-    @account_user.permissions.include?('settings_inboxes_manage')
-  end
-
-  # CommMate: Check if user has campaign_manage permission
-  def has_campaign_permission?
-    @account_user.permissions.include?('campaign_manage')
+    @account_user.administrator? || templates_permission?
   end
 
   def reset_secret?
+    @account_user.administrator?
+  end
+
+  def rotate_hmac_token?
     @account_user.administrator?
   end
 
@@ -108,5 +103,26 @@ class InboxPolicy < ApplicationPolicy
 
   def set_inbound_calls?
     @account_user.administrator?
+  end
+
+  def set_call_recording?
+    @account_user.administrator?
+  end
+
+  private
+
+  # CommMate: Check if user has templates_manage via per-user access_permissions
+  def templates_permission?
+    @account_user.permissions.include?('templates_manage')
+  end
+
+  # CommMate: Check if user has settings_inboxes_manage permission
+  def inboxes_manage_permission?
+    @account_user.permissions.include?('settings_inboxes_manage')
+  end
+
+  # CommMate: Check if user has campaign_manage permission
+  def campaign_permission?
+    @account_user.permissions.include?('campaign_manage')
   end
 end

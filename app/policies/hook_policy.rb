@@ -4,6 +4,14 @@ class HookPolicy < ApplicationPolicy
     @account_user.administrator? || has_integrations_manage_permission?
   end
 
+  def auth?
+    create?
+  end
+
+  def complete_install?
+    create?
+  end
+
   def update?
     # CommMate: Allow administrators or users with settings_integrations_manage permission
     @account_user.administrator? || has_integrations_manage_permission?

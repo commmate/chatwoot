@@ -32,52 +32,33 @@ class Whatsapp::Providers::WhatsappCloudService < Whatsapp::Providers::BaseServi
     process_response(response, message)
   end
 
-  # Campaign-friendly method that returns structured result with error details
-  # Returns: { ok: true/false, message_id: String|nil, error: { code:, message:, details:, fbtrace_id: }|nil }
-  def send_template_with_result(phone_number, template_info)
-    template_body = template_body_parameters(template_info)
-
-    request_body = {
-      messaging_product: 'whatsapp',
-      recipient_type: 'individual',
-      to: phone_number,
-      type: 'template',
-      template: template_body
-    }
-
-    response = HTTParty.post(
-      "#{phone_id_path}/messages",
-      headers: api_headers,
-      body: request_body.to_json
-    )
-
-    parse_template_result(response)
-  end
-
   def sync_templates
     # ensuring that channels with wrong provider config wouldn't keep trying to sync templates
     whatsapp_channel.mark_message_templates_updated
-    templates = fetch_whatsapp_templates("#{business_account_path}/message_templates?access_token=#{whatsapp_channel.provider_config['api_key']}")
-    whatsapp_channel.update(message_templates: templates, message_templates_last_updated: Time.now.utc) if templates.present?
+    return if (templates = fetch_whatsapp_templates).blank?
+
+    # update_columns skips touch, so bump the cache key ourselves; only if templates changed
+    whatsapp_channel.account.update_cache_key('inbox') if templates != whatsapp_channel.message_templates
+    # rubocop:disable Rails/SkipsModelValidations
+    whatsapp_channel.update_columns(message_templates: templates, message_templates_last_updated: Time.current)
+    # rubocop:enable Rails/SkipsModelValidations
   end
 
-  def fetch_whatsapp_templates(url)
-    response = HTTParty.get(url)
+  def fetch_whatsapp_templates(after: nil)
+    options = { headers: { 'Authorization' => "Bearer #{whatsapp_channel.template_access_token}" } }
+    options[:query] = { after: after } if after.present?
+    response = HTTParty.get("#{business_account_path}/message_templates", options)
     unless response.success?
       Rails.logger.warn "[WHATSAPP] Template sync failed for account #{whatsapp_channel.account_id} " \
                         "inbox #{whatsapp_channel.inbox&.id}: #{response.code} #{error_message(response)}"
       return []
     end
 
-    next_url = next_url(response)
+    next_cursor = response.dig('paging', 'cursors', 'after')
 
-    return response['data'] + fetch_whatsapp_templates(next_url) if next_url.present?
+    return response['data'] + fetch_whatsapp_templates(after: next_cursor) if next_cursor.present?
 
     response['data']
-  end
-
-  def next_url(response)
-    response['paging'] ? response['paging']['next'] : ''
   end
 
   def validate_provider_config?
@@ -185,20 +166,6 @@ class Whatsapp::Providers::WhatsappCloudService < Whatsapp::Providers::BaseServi
     response.parsed_response.dig('error', 'message') if response.parsed_response.is_a?(Hash)
   end
 
-  def parse_template_result(response)
-    parsed = response.parsed_response
-    return { ok: true, message_id: parsed.dig('messages', 0, 'id'), error: nil } if response.success? && parsed['error'].blank?
-
-    error_obj = parsed['error'] || {}
-    { ok: false, message_id: nil, error: extract_error_details(error_obj) }
-  rescue StandardError => e
-    { ok: false, message_id: nil, error: { code: nil, message: "Unexpected error: #{e.message}", details: nil, fbtrace_id: nil } }
-  end
-
-  def extract_error_details(error_obj)
-    { code: error_obj['code'], message: error_obj['message'], details: error_obj.dig('error_data', 'details'), fbtrace_id: error_obj['fbtrace_id'] }
-  end
-
   def voice_message?(type, attachment)
     type == 'audio' && attachment.meta&.dig('is_voice_message') && attachment.file.content_type == 'audio/ogg'
   end
@@ -219,7 +186,8 @@ class Whatsapp::Providers::WhatsappCloudService < Whatsapp::Providers::BaseServi
   end
 
   def build_attachment_content(type, attachment, message)
-    type_content = { 'link' => attachment.download_url }
+    # Referencing uploaded media by id avoids Meta's fwdproxy download, which is rate limited per ASN (error 131053).
+    type_content = Whatsapp::MediaUploadService.new(whatsapp_channel, attachment).perform || { 'link' => attachment.download_url }
     type_content['caption'] = message.outgoing_content unless %w[audio sticker].include?(type)
     type_content['filename'] = attachment.file.filename if type == 'document'
     type_content['voice'] = true if voice_message?(type, attachment)

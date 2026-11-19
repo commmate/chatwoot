@@ -4,10 +4,8 @@ require 'rails_helper'
 
 RSpec.describe CampaignMessageMapping, type: :model do
   let(:account) { create(:account) }
-  let(:resend_channel) { create(:channel_email, :resend_email, account: account) }
-  let(:inbox) { resend_channel.inbox }
   let(:contact) { create(:contact, account: account, email: 'user@example.com') }
-  let(:campaign) { create(:campaign, inbox: inbox, account: account) }
+  let(:campaign) { create(:campaign, account: account) }
   let(:delivery_report) do
     CampaignDeliveryReport.create!(
       campaign: campaign,
@@ -64,14 +62,14 @@ RSpec.describe CampaignMessageMapping, type: :model do
     end
 
     context 'without external id' do
-      it 'is invalid without either resend_email_id or whatsapp_message_id' do
+      it 'is invalid without an external message ID' do
         mapping = described_class.new(
           campaign_delivery_report: delivery_report,
           contact: contact,
           status: 'sent'
         )
         expect(mapping).not_to be_valid
-        expect(mapping.errors[:base]).to include('Either whatsapp_message_id or resend_email_id must be present')
+        expect(mapping.errors[:base]).to include('At least one external message ID must be present')
       end
     end
 

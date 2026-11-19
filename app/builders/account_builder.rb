@@ -71,6 +71,11 @@ class AccountBuilder
   end
 
   def create_user
+    @user = build_user
+    @user.save!
+  end
+
+  def build_user
     @user = User.new(email: @email,
                      password: user_password,
                      password_confirmation: user_password,
@@ -82,6 +87,6 @@ class AccountBuilder
       @user.ui_settings ||= {}
       @user.ui_settings['locale'] = @locale
     end
-    @user.save!
+    @user
   end
 end

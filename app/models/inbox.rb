@@ -47,6 +47,7 @@ class Inbox < ApplicationRecord
   include InboxAgentAvailability
   include EvolutionInbox
   include InboxBrandedEmailLayoutable
+  include InboxBotStatus
 
   # Not allowing characters:
   validates :name, presence: true
@@ -82,7 +83,7 @@ class Inbox < ApplicationRecord
   has_many :inbox_migrations_as_destination, class_name: 'InboxMigration', foreign_key: :destination_inbox_id, dependent: :nullify,
                                              inverse_of: :destination_inbox
 
-  enum sender_name_type: { friendly: 0, professional: 1 }
+  enum :sender_name_type, { friendly: 0, professional: 1 }
 
   before_destroy :capture_filtered_unread_count_user_ids, prepend: true
   after_destroy :delete_round_robin_agents
@@ -177,11 +178,6 @@ class Inbox < ApplicationRecord
 
   def assignable_agents
     (account.users.where(id: members.select(:user_id)) + account.administrators).uniq
-  end
-
-  def active_bot?
-    agent_bot_inbox&.active? || hooks.where(app_id: %w[dialogflow],
-                                            status: 'enabled').count.positive?
   end
 
   def inbox_type

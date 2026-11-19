@@ -20,6 +20,8 @@ class SendReplyJob < ApplicationJob
     inbox = message.conversation.inbox
     channel_name = inbox.channel.class.to_s
 
+    Captain::Conversation::AgentMessageTranslationService.new(message: message).perform if message.content_attributes['translation_pending']
+
     return send_on_facebook_page(message) if channel_name == 'Channel::FacebookPage'
     # Evolution inboxes: Skip sending here - Evolution's native Chatwoot integration
     # handles outbound messages via webhook. Sending here would cause duplicates.

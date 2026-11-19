@@ -12,10 +12,11 @@
 class Conversations::PermissionFilterService
   attr_reader :conversations, :user, :account
 
-  def initialize(conversations, user, account)
+  def initialize(conversations, user, account, plan_hint_selective_filter: false)
     @conversations = conversations
     @user = user
     @account = account
+    @plan_hint_selective_filter = plan_hint_selective_filter
   end
 
   def perform
@@ -31,7 +32,8 @@ class Conversations::PermissionFilterService
     visible = base.where(assignee_id: user.id)
 
     # + Unassigned
-    visible = visible.or(base.unassigned) if permission?('conversation_unassigned_manage')
+    # CommMate treats conversations assigned only to a bot as unassigned to agents.
+    visible = visible.or(base.where(assignee_id: nil)) if permission?('conversation_unassigned_manage')
 
     # + Participating (participant, not necessarily assignee)
     if permission?('conversation_participating_manage')
@@ -46,21 +48,27 @@ class Conversations::PermissionFilterService
 
   # Keep this method name for compatibility with Enterprise prepend modules.
   def accessible_conversations
+    return hinted_accessible_conversations if @plan_hint_selective_filter
+
     @accessible_conversations ||= conversations.where(inbox_id: accessible_inbox_ids)
   end
 
   def accessible_inbox_ids
-    # Prefer assigned_inboxes (Chatwoot semantics: inbox memberships).
-    user.assigned_inboxes.where(account_id: account.id).select(:id)
+    user.inboxes.where(account_id: account.id).select(:id)
   end
 
-  # Keep these methods for compatibility with Enterprise prepend modules.
-  def filter_unassigned_and_mine
-    mine = accessible_conversations.assigned_to(user)
-    unassigned = accessible_conversations.unassigned
-
-    Conversation.from("(#{mine.to_sql} UNION #{unassigned.to_sql}) as conversations")
-                .where(account_id: account.id)
+  # Same rows as accessible_conversations. `inbox_id + 0` keeps the planner from
+  # driving the query through an inbox scan, which it grossly misestimates when a
+  # highly selective filter (e.g. labels) is present on large accounts (CW-7787).
+  def hinted_accessible_conversations
+    conversations.where(
+      '(conversations.inbox_id + 0) IN (
+        SELECT inbox_members.inbox_id FROM inbox_members
+        INNER JOIN inboxes ON inboxes.id = inbox_members.inbox_id
+        WHERE inbox_members.user_id = :user_id AND inboxes.account_id = :account_id
+      )',
+      user_id: user.id, account_id: account.id
+    )
   end
 
   def account_user

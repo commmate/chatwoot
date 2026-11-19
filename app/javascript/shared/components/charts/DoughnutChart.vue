@@ -1,49 +1,26 @@
 <script setup>
 import { computed } from 'vue';
-import { Doughnut } from 'vue-chartjs';
-import { Chart as ChartJS, ArcElement, Tooltip, Legend } from 'chart.js';
+import { DonutChart } from '@chatwoot/viz';
 
 const props = defineProps({
-  collection: {
-    type: Object,
-    default: () => ({}),
-  },
-  chartOptions: {
-    type: Object,
-    default: () => ({}),
-  },
+  data: { type: Object, required: true },
+  ariaLabel: { type: String, required: true },
 });
 
-ChartJS.register(ArcElement, Tooltip, Legend);
-
-const fontFamily =
-  'Inter,-apple-system,system-ui,BlinkMacSystemFont,"Segoe UI",Roboto,"Helvetica Neue",Arial,sans-serif';
-
-const defaultChartOptions = {
-  responsive: true,
-  maintainAspectRatio: false,
-  plugins: {
-    legend: {
-      position: 'bottom',
-      labels: {
-        font: { family: fontFamily },
-        padding: 16,
-      },
-    },
-    tooltip: {
-      bodyFont: { family: fontFamily },
-    },
-  },
-  animation: {
-    duration: 0,
-  },
-};
-
-const options = computed(() => {
-  return { ...defaultChartOptions, ...props.chartOptions };
-});
+const hasData = computed(() =>
+  props.data.segments.some(segment => segment.value > 0)
+);
 </script>
 
 <template>
-  <Doughnut :data="collection" :options="options" />
+  <DonutChart
+    v-if="hasData"
+    :data="data"
+    :aria-label="ariaLabel"
+    :diameter="160"
+    class="[--cw-viz-donut-label-color:rgb(var(--slate-11))] [--cw-viz-donut-tooltip-background:rgb(var(--solid-2))] [--cw-viz-donut-tooltip-color:rgb(var(--slate-12))]"
+  />
+  <p v-else class="grid h-full place-content-center text-sm text-n-slate-10">
+    {{ $t('REPORT.NO_ENOUGH_DATA') }}
+  </p>
 </template>

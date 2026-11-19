@@ -1,8 +1,8 @@
-import { FEATURE_FLAGS } from '../../../../featureFlags';
 import { frontendURL } from '../../../../helper/URLHelper';
 import SettingsWrapper from '../SettingsWrapper.vue';
 import Index from './Index.vue';
 import Show from './Show.vue';
+import ExportShow from './ExportShow.vue';
 
 export default {
   routes: [
@@ -15,16 +15,21 @@ export default {
           name: 'settings_data_imports',
           component: Index,
           meta: {
-            featureFlag: FEATURE_FLAGS.DATA_IMPORT,
             permissions: ['administrator'],
+            reuseOnQueryChange: true,
           },
+        },
+        {
+          path: 'exports/:dataExportId',
+          name: 'settings_data_export_show',
+          component: ExportShow,
+          meta: { permissions: ['administrator'] },
         },
         {
           path: ':dataImportId',
           name: 'settings_data_import_show',
           component: Show,
           meta: {
-            featureFlag: FEATURE_FLAGS.DATA_IMPORT,
             permissions: ['administrator'],
           },
         },

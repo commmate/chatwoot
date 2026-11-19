@@ -103,9 +103,9 @@ const statusConfig = computed(() => {
       icon: 'i-lucide-check-circle',
     };
   }
-  if (campaignStatus === 'sending') {
+  if (campaignStatus === 'processing') {
     return {
-      text: t('CAMPAIGN.SMS.CARD.STATUS.SENDING'),
+      text: t('CAMPAIGN.SMS.CARD.STATUS.PROCESSING'),
       color: 'bg-n-blue-3 text-n-blue-11',
       icon: 'i-lucide-loader',
     };
@@ -118,8 +118,7 @@ const statusConfig = computed(() => {
 });
 
 const isScheduled = computed(
-  () =>
-    !hasDeliveryReport.value && campaign.value?.campaign_status !== 'completed'
+  () => !hasDeliveryReport.value && campaign.value?.campaign_status === 'active'
 );
 
 const campaignMessage = computed(() => campaign.value?.message || '');

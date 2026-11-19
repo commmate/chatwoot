@@ -4,14 +4,14 @@ import { useI18n } from 'vue-i18n';
 import { useRouter } from 'vue-router';
 import { useStoreGetters, useMapGetter } from 'dashboard/composables/store';
 
-const ITEMS_PER_PAGE = 15;
-
 import Spinner from 'dashboard/components-next/spinner/Spinner.vue';
 import CampaignLayout from 'dashboard/components-next/Campaigns/CampaignLayout.vue';
 import CampaignList from 'dashboard/components-next/Campaigns/Pages/CampaignPage/CampaignList.vue';
-import WhatsAppCampaignCreateDialog from 'dashboard/components-next/Campaigns/Pages/CampaignPage/WhatsAppCampaign/WhatsAppCampaignCreateDialog.vue';
+import ConfirmDeleteCampaignDialog from 'dashboard/components-next/Campaigns/Pages/CampaignPage/ConfirmDeleteCampaignDialog.vue';
 import WhatsAppCampaignEmptyState from 'dashboard/components-next/Campaigns/EmptyState/WhatsAppCampaignEmptyState.vue';
 import CampaignNoInboxState from 'dashboard/components-next/Campaigns/EmptyState/CampaignNoInboxState.vue';
+
+const ITEMS_PER_PAGE = 15;
 
 const { t } = useI18n();
 const router = useRouter();
@@ -19,9 +19,7 @@ const getters = useStoreGetters();
 
 const whatsAppInboxes = useMapGetter('inboxes/getWhatsAppInboxes');
 const hasWhatsAppCloudInboxes = computed(() =>
-  whatsAppInboxes.value?.some(
-    inbox => inbox.provider === 'whatsapp_cloud' || inbox.provider === 'twilio'
-  )
+  whatsAppInboxes.value.some(inbox => inbox.provider === 'whatsapp_cloud')
 );
 
 const searchQuery = ref('');
@@ -32,7 +30,8 @@ const currentPage = ref(1);
 const uiFlags = useMapGetter('campaigns/getUIFlags');
 const isFetchingCampaigns = computed(() => uiFlags.value.isFetching);
 
-const createCampaignDialogRef = ref(null);
+const confirmDeleteCampaignDialogRef = ref(null);
+const selectedCampaign = ref(null);
 
 const whatsAppCampaigns = computed(
   () => getters['campaigns/getWhatsAppCampaigns'].value
@@ -94,7 +93,7 @@ const filteredCampaigns = computed(() => {
         return c.delivery_report?.status === 'completed_with_errors';
       }
       if (statusFilter.value === 'scheduled') {
-        return c.campaign_status !== 'completed';
+        return c.campaign_status === 'active';
       }
       return true;
     });
@@ -123,9 +122,25 @@ const hasNoWhatsAppCampaigns = computed(
   () => whatsAppCampaigns.value?.length === 0 && !isFetchingCampaigns.value
 );
 
-const handleCreateCampaign = () => {
-  createCampaignDialogRef.value?.openDialog();
+const handleCreateCampaign = () =>
+  router.push({ name: 'campaigns_whatsapp_new' });
+
+const handleEdit = campaign =>
+  router.push({
+    name: 'campaigns_whatsapp_edit',
+    params: { campaignId: campaign.id },
+  });
+
+const handleDelete = campaign => {
+  selectedCampaign.value = campaign;
+  confirmDeleteCampaignDialogRef.value.dialogRef.open();
 };
+
+const handleAnalytics = campaign =>
+  router.push({
+    name: 'campaigns_whatsapp_analytics',
+    params: { campaignId: campaign.id },
+  });
 
 const handleViewDetails = campaign => {
   router.push({
@@ -174,6 +189,11 @@ const handleSearch = query => {
     <CampaignList
       v-else-if="!hasNoWhatsAppCampaigns"
       :campaigns="paginatedCampaigns"
+      show-edit
+      show-delete
+      @edit="handleEdit"
+      @delete="handleDelete"
+      @analytics="handleAnalytics"
       @view-details="handleViewDetails"
     />
     <WhatsAppCampaignEmptyState
@@ -182,6 +202,9 @@ const handleSearch = query => {
       :subtitle="t('CAMPAIGN.WHATSAPP.EMPTY_STATE.SUBTITLE')"
       class="pt-14"
     />
-    <WhatsAppCampaignCreateDialog ref="createCampaignDialogRef" />
+    <ConfirmDeleteCampaignDialog
+      ref="confirmDeleteCampaignDialogRef"
+      :selected-campaign="selectedCampaign"
+    />
   </CampaignLayout>
 </template>

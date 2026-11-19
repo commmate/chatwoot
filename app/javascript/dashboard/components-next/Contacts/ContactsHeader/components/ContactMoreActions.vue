@@ -18,7 +18,7 @@ const contactMenuItems = computed(() => [
     value: 'add',
     icon: 'i-lucide-plus',
   },
-  ...(checkPermissions(['administrator', 'contact_manage'])
+  ...(checkPermissions(['administrator'])
     ? [
         {
           label: t(
@@ -28,10 +28,6 @@ const contactMenuItems = computed(() => [
           value: 'export',
           icon: 'i-lucide-upload',
         },
-      ]
-    : []),
-  ...(checkPermissions(['administrator', 'contact_manage'])
-    ? [
         {
           label: t(
             'CONTACTS_LAYOUT.HEADER.ACTIONS.CONTACT_CREATION.IMPORT_CONTACT'

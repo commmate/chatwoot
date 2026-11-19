@@ -101,15 +101,16 @@ const summaryCards = computed(() => {
 
 const timeseriesChartData = computed(() => {
   const ts = timeseries.value;
-  if (!ts.campaigns_created) return { labels: [], datasets: [] };
-  const labels = Object.keys(ts.campaigns_created);
+  if (!ts.campaigns_created) return { categories: [], series: [] };
+  const categories = Object.keys(ts.campaigns_created);
   return {
-    labels,
-    datasets: [
+    categories,
+    series: [
       {
+        id: 'created',
         label: t('CAMPAIGN_REPORTS.CAMPAIGNS_CREATED'),
-        data: labels.map(l => ts.campaigns_created[l] || 0),
-        backgroundColor: 'rgb(31, 147, 255)',
+        data: categories.map(category => ts.campaigns_created[category] || 0),
+        color: 'rgb(31, 147, 255)',
       },
     ],
   };
@@ -117,20 +118,22 @@ const timeseriesChartData = computed(() => {
 
 const sentFailedChartData = computed(() => {
   const ts = timeseries.value;
-  if (!ts.messages_sent) return { labels: [], datasets: [] };
-  const labels = Object.keys(ts.messages_sent);
+  if (!ts.messages_sent) return { categories: [], series: [] };
+  const categories = Object.keys(ts.messages_sent);
   return {
-    labels,
-    datasets: [
+    categories,
+    series: [
       {
+        id: 'sent',
         label: t('CAMPAIGN_REPORTS.TOTAL_SENT'),
-        data: labels.map(l => ts.messages_sent[l] || 0),
-        backgroundColor: 'rgb(46, 204, 113)',
+        data: categories.map(category => ts.messages_sent[category] || 0),
+        color: 'rgb(46, 204, 113)',
       },
       {
+        id: 'failed',
         label: t('CAMPAIGN_REPORTS.TOTAL_FAILED'),
-        data: labels.map(l => ts.messages_failed?.[l] || 0),
-        backgroundColor: 'rgb(231, 76, 60)',
+        data: categories.map(category => ts.messages_failed?.[category] || 0),
+        color: 'rgb(231, 76, 60)',
       },
     ],
   };
@@ -138,24 +141,22 @@ const sentFailedChartData = computed(() => {
 
 const channelChartData = computed(() => {
   const data = channelBreakdownData.value;
-  if (!data || typeof data !== 'object' || Array.isArray(data))
-    return { labels: [], datasets: [] };
-  const labels = Object.keys(data);
+  if (Array.isArray(data)) return { segments: [] };
+  const colors = [
+    '#1f93ff',
+    '#2ecc71',
+    '#e74c3c',
+    '#f39c12',
+    '#9b59b6',
+    '#1abc9c',
+  ];
   return {
-    labels,
-    datasets: [
-      {
-        data: Object.values(data),
-        backgroundColor: [
-          '#1f93ff',
-          '#2ecc71',
-          '#e74c3c',
-          '#f39c12',
-          '#9b59b6',
-          '#1abc9c',
-        ],
-      },
-    ],
+    segments: Object.entries(data).map(([channel, value], index) => ({
+      id: channel,
+      label: channel,
+      value,
+      color: colors[index % colors.length],
+    })),
   };
 });
 
@@ -163,18 +164,25 @@ const deliveryBreakdown = ref({});
 
 const deliveryChartData = computed(() => {
   const data = deliveryBreakdown.value;
-  if (!data.succeeded && !data.failed && !data.pending)
-    return { labels: [], datasets: [] };
   return {
-    labels: [
-      t('CAMPAIGN_REPORTS.SUCCEEDED'),
-      t('CAMPAIGN_REPORTS.FAILED'),
-      t('CAMPAIGN_REPORTS.PENDING'),
-    ],
-    datasets: [
+    segments: [
       {
-        data: [data.succeeded || 0, data.failed || 0, data.pending || 0],
-        backgroundColor: ['#2ecc71', '#e74c3c', '#f39c12'],
+        id: 'succeeded',
+        label: t('CAMPAIGN_REPORTS.SUCCEEDED'),
+        value: data.succeeded || 0,
+        color: '#2ecc71',
+      },
+      {
+        id: 'failed',
+        label: t('CAMPAIGN_REPORTS.FAILED'),
+        value: data.failed || 0,
+        color: '#e74c3c',
+      },
+      {
+        id: 'pending',
+        label: t('CAMPAIGN_REPORTS.PENDING'),
+        value: data.pending || 0,
+        color: '#f39c12',
       },
     ],
   };
@@ -185,15 +193,15 @@ const inboxBreakdown = ref({});
 const inboxChartData = computed(() => {
   const data = inboxBreakdown.value;
   if (!data || typeof data !== 'object' || Array.isArray(data))
-    return { labels: [], datasets: [] };
-  const labels = Object.keys(data);
+    return { categories: [], series: [] };
   return {
-    labels,
-    datasets: [
+    categories: Object.keys(data),
+    series: [
       {
+        id: 'campaigns',
         label: t('CAMPAIGN_REPORTS.CAMPAIGNS'),
         data: Object.values(data),
-        backgroundColor: 'rgb(31, 147, 255)',
+        color: 'rgb(31, 147, 255)',
       },
     ],
   };
@@ -203,7 +211,7 @@ const heatmapData = ref([]);
 
 const heatmapChartData = computed(() => {
   const matrix = heatmapData.value;
-  if (!matrix || !matrix.length) return { labels: [], datasets: [] };
+  if (!matrix || !matrix.length) return { categories: [], series: [] };
   const days = [
     t('CAMPAIGN_REPORTS.DAYS.SUN'),
     t('CAMPAIGN_REPORTS.DAYS.MON'),
@@ -214,12 +222,13 @@ const heatmapChartData = computed(() => {
     t('CAMPAIGN_REPORTS.DAYS.SAT'),
   ];
   const hours = Array.from({ length: 24 }, (_, i) => `${i}:00`);
-  const datasets = matrix.map((dayData, idx) => ({
-    label: days[idx],
+  const series = matrix.map((dayData, index) => ({
+    id: String(index),
+    label: days[index],
     data: dayData,
-    backgroundColor: `hsla(${(idx * 50) % 360}, 60%, 50%, 0.7)`,
+    color: `hsla(${(index * 50) % 360}, 60%, 50%, 0.7)`,
   }));
-  return { labels: hours, datasets };
+  return { categories: hours, series };
 });
 
 async function fetchBreakdowns(payload) {
@@ -364,7 +373,18 @@ const tableColumns = computed(() => {
           {{ $t('CAMPAIGN_REPORTS.CHARTS.CAMPAIGNS_OVER_TIME') }}
         </h3>
         <div class="h-64">
-          <BarChart :collection="timeseriesChartData" />
+          <BarChart
+            v-if="timeseriesChartData.categories.length"
+            :data="timeseriesChartData"
+            :aria-label="$t('CAMPAIGN_REPORTS.CHARTS.CAMPAIGNS_OVER_TIME')"
+            :height="256"
+          />
+          <p
+            v-else
+            class="grid h-full place-content-center text-sm text-n-slate-10"
+          >
+            {{ $t('REPORT.NO_ENOUGH_DATA') }}
+          </p>
         </div>
       </div>
       <div
@@ -377,11 +397,18 @@ const tableColumns = computed(() => {
         </h3>
         <div class="h-64">
           <BarChart
-            :collection="sentFailedChartData"
-            :chart-options="{
-              scales: { x: { stacked: true }, y: { stacked: true } },
-            }"
+            v-if="sentFailedChartData.categories.length"
+            :data="sentFailedChartData"
+            :aria-label="$t('CAMPAIGN_REPORTS.CHARTS.SENT_VS_FAILED')"
+            :height="256"
+            stacked
           />
+          <p
+            v-else
+            class="grid h-full place-content-center text-sm text-n-slate-10"
+          >
+            {{ $t('REPORT.NO_ENOUGH_DATA') }}
+          </p>
         </div>
       </div>
     </div>
@@ -398,9 +425,17 @@ const tableColumns = computed(() => {
         </h3>
         <div class="h-64">
           <BarChart
-            :collection="inboxChartData"
-            :chart-options="{ indexAxis: 'y' }"
+            v-if="inboxChartData.categories.length"
+            :data="inboxChartData"
+            :aria-label="$t('CAMPAIGN_REPORTS.CHARTS.BY_INBOX')"
+            :height="256"
           />
+          <p
+            v-else
+            class="grid h-full place-content-center text-sm text-n-slate-10"
+          >
+            {{ $t('REPORT.NO_ENOUGH_DATA') }}
+          </p>
         </div>
       </div>
       <div
@@ -412,7 +447,10 @@ const tableColumns = computed(() => {
           {{ $t('CAMPAIGN_REPORTS.CHARTS.BY_CHANNEL') }}
         </h3>
         <div class="h-64">
-          <DoughnutChart :collection="channelChartData" />
+          <DoughnutChart
+            :data="channelChartData"
+            :aria-label="$t('CAMPAIGN_REPORTS.CHARTS.BY_CHANNEL')"
+          />
         </div>
       </div>
       <div
@@ -424,7 +462,10 @@ const tableColumns = computed(() => {
           {{ $t('CAMPAIGN_REPORTS.CHARTS.DELIVERY_STATUS') }}
         </h3>
         <div class="h-64">
-          <DoughnutChart :collection="deliveryChartData" />
+          <DoughnutChart
+            :data="deliveryChartData"
+            :aria-label="$t('CAMPAIGN_REPORTS.CHARTS.DELIVERY_STATUS')"
+          />
         </div>
       </div>
     </div>
@@ -523,11 +564,18 @@ const tableColumns = computed(() => {
       </h3>
       <div class="h-72">
         <BarChart
-          :collection="heatmapChartData"
-          :chart-options="{
-            scales: { x: { stacked: true }, y: { stacked: true } },
-          }"
+          v-if="heatmapChartData.categories.length"
+          :data="heatmapChartData"
+          :aria-label="$t('CAMPAIGN_REPORTS.CHARTS.VOLUME_HEATMAP')"
+          :height="288"
+          stacked
         />
+        <p
+          v-else
+          class="grid h-full place-content-center text-sm text-n-slate-10"
+        >
+          {{ $t('REPORT.NO_ENOUGH_DATA') }}
+        </p>
       </div>
     </div>
 

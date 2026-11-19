@@ -19,9 +19,18 @@ const props = defineProps({
   scheduledAt: { type: Number, default: 0 },
   deliveryReport: { type: Object, default: null },
   isExpanded: { type: Boolean, default: false },
+  showEdit: { type: Boolean, default: false },
+  showDelete: { type: Boolean, default: false },
+  showAnalytics: { type: Boolean, default: false },
 });
 
-const emit = defineEmits(['edit', 'viewDetails', 'toggle']);
+const emit = defineEmits([
+  'edit',
+  'delete',
+  'analytics',
+  'viewDetails',
+  'toggle',
+]);
 
 const { t } = useI18n();
 
@@ -63,6 +72,14 @@ const campaignStatus = computed(() => {
   return t('CAMPAIGN.SMS.CARD.STATUS.SCHEDULED');
 });
 
+const isEditable = computed(
+  () =>
+    props.isLiveChatType ||
+    (props.showEdit &&
+      props.status !== STATUS_COMPLETED &&
+      props.status !== STATUS_PROCESSING)
+);
+
 const canViewDetails = computed(() => !props.isLiveChatType);
 
 const inboxName = computed(() => props.inbox?.name || '');
@@ -75,7 +92,13 @@ const inboxIcon = computed(() => {
     additional_attributes,
     voice_enabled: voiceEnabled,
   } = props.inbox;
-  return getInboxIconByType(type, medium, 'fill', additional_attributes, voiceEnabled);
+  return getInboxIconByType(
+    type,
+    medium,
+    'fill',
+    additional_attributes,
+    voiceEnabled
+  );
 });
 
 const senderName = computed(
@@ -149,7 +172,17 @@ const onClickViewDetails = () => emit('viewDetails');
         </div>
         <div class="flex items-center gap-2 shrink-0">
           <Button
-            v-if="isLiveChatType"
+            v-if="showAnalytics"
+            v-tooltip.top="t('CAMPAIGN.WHATSAPP.CARD.ANALYTICS')"
+            variant="faded"
+            size="sm"
+            color="slate"
+            icon="i-lucide-chart-no-axes-column"
+            :title="t('CAMPAIGN.WHATSAPP.CARD.ANALYTICS')"
+            @click.stop="emit('analytics')"
+          />
+          <Button
+            v-if="isEditable"
             variant="faded"
             size="sm"
             color="slate"
@@ -157,7 +190,16 @@ const onClickViewDetails = () => emit('viewDetails');
             @click.stop="emit('edit')"
           />
           <Button
-            v-if="canViewDetails"
+            v-if="showDelete && status !== STATUS_PROCESSING"
+            variant="faded"
+            color="ruby"
+            size="sm"
+            icon="i-lucide-trash"
+            :title="t('CAMPAIGN.CONFIRM_DELETE.TITLE')"
+            @click.stop="emit('delete')"
+          />
+          <Button
+            v-if="hasDeliveryReport"
             icon="i-lucide-chevron-down"
             variant="ghost"
             color="slate"

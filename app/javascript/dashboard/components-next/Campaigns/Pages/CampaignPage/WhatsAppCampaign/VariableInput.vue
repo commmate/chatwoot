@@ -69,7 +69,7 @@ watch(
     const invalid = findInvalidVariable(newValue);
     if (invalid) {
       invalidVariableWarning.value = t(
-        'CAMPAIGN.WHATSAPP.CREATE_DIALOG.VARIABLE_PICKER.INVALID_VARIABLE',
+        'CAMPAIGN.WHATSAPP.FORM.TEMPLATE.VARIABLE_PICKER.INVALID_VARIABLE',
         { variable: invalid }
       );
     } else {
@@ -163,7 +163,7 @@ const closePicker = () => {
           <button
             type="button"
             class="flex-shrink-0 p-1 rounded hover:bg-woot-500/20 text-woot-500"
-            :title="$t('CAMPAIGN.WHATSAPP.CREATE_DIALOG.VARIABLE_PICKER.CLEAR')"
+            :title="$t('CAMPAIGN.WHATSAPP.FORM.TEMPLATE.VARIABLE_PICKER.CLEAR')"
             @click="clearVariable"
           >
             <i class="i-lucide-x text-sm" />
@@ -190,7 +190,7 @@ const closePicker = () => {
             ? 'border-woot-500 bg-woot-500/10 text-woot-500'
             : 'border-n-weak bg-n-alpha-2 text-n-slate-11 hover:border-n-slate-6 hover:bg-n-alpha-3'
         "
-        :title="$t('CAMPAIGN.WHATSAPP.CREATE_DIALOG.VARIABLE_PICKER.TITLE')"
+        :title="$t('CAMPAIGN.WHATSAPP.FORM.TEMPLATE.VARIABLE_PICKER.TITLE')"
         @click="togglePicker"
       >
         <i class="i-lucide-variable" />
@@ -212,11 +212,11 @@ const closePicker = () => {
     >
       <div class="p-3 border-b border-n-weak">
         <h4 class="text-sm font-medium text-n-slate-12">
-          {{ $t('CAMPAIGN.WHATSAPP.CREATE_DIALOG.VARIABLE_PICKER.TITLE') }}
+          {{ $t('CAMPAIGN.WHATSAPP.FORM.TEMPLATE.VARIABLE_PICKER.TITLE') }}
         </h4>
         <p class="text-xs text-n-slate-11 mt-1">
           {{
-            $t('CAMPAIGN.WHATSAPP.CREATE_DIALOG.VARIABLE_PICKER.DESCRIPTION')
+            $t('CAMPAIGN.WHATSAPP.FORM.TEMPLATE.VARIABLE_PICKER.DESCRIPTION')
           }}
         </p>
       </div>
@@ -265,7 +265,7 @@ const closePicker = () => {
           class="w-full px-3 py-2 text-sm text-n-slate-11 hover:text-n-slate-12 hover:bg-n-alpha-2 rounded-lg transition-colors text-center"
           @click="closePicker"
         >
-          {{ $t('CAMPAIGN.WHATSAPP.CREATE_DIALOG.VARIABLE_PICKER.CLOSE') }}
+          {{ $t('CAMPAIGN.WHATSAPP.FORM.TEMPLATE.VARIABLE_PICKER.CLOSE') }}
         </button>
       </div>
     </div>

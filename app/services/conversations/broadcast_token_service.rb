@@ -9,7 +9,6 @@ class Conversations::BroadcastTokenService
   def permitted_tokens
     admin_tokens = account.administrators.pluck(:pubsub_token)
 
-    inbox_members = conversation.inbox.inbox_members.includes(:user)
     return admin_tokens if inbox_members.empty?
 
     agent_tokens = inbox_members.filter_map do |im|
@@ -58,6 +57,10 @@ class Conversations::BroadcastTokenService
   end
 
   def member_user_ids
-    @member_user_ids ||= conversation.inbox.inbox_members.pluck(:user_id)
+    @member_user_ids ||= inbox_members.map(&:user_id)
+  end
+
+  def inbox_members
+    @inbox_members ||= InboxMember.where(inbox_id: conversation.inbox_id).includes(:user).to_a
   end
 end

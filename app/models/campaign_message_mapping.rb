@@ -45,13 +45,15 @@ class CampaignMessageMapping < ApplicationRecord
 
   # Update status from webhook and sync with delivery report
   def update_from_webhook(status:, errors: nil)
-    previous_status = self.status
-    self.status = status
+    with_lock do
+      previous_status = self.status
+      self.status = status
 
-    extract_error_from_webhook(errors) if status == 'failed' && errors.present?
-    save!
+      extract_error_from_webhook(errors) if status == 'failed' && errors.present?
+      save!
 
-    sync_failure_to_report if status == 'failed' && previous_status != 'failed'
+      sync_failure_to_report if status == 'failed' && previous_status != 'failed'
+    end
   end
 
   private
@@ -67,10 +69,12 @@ class CampaignMessageMapping < ApplicationRecord
     report = campaign_delivery_report
     return unless report
 
-    report.succeeded -= 1 if report.succeeded.positive?
-    report.failed += 1
-    report.record_error(code: error_code, message: error_message, details: error_details)
-    report.status = 'completed_with_errors' if report.status == 'completed'
-    report.save!
+    report.with_lock do
+      report.succeeded -= 1 if report.succeeded.positive?
+      report.failed += 1
+      report.record_error(code: error_code, message: error_message, details: error_details)
+      report.status = 'completed_with_errors' if report.status == 'completed'
+      report.save!
+    end
   end
 end

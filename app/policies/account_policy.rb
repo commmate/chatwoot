@@ -50,3 +50,5 @@ class AccountPolicy < ApplicationPolicy
     @account_user.permissions.include?('settings_account_manage')
   end
 end
+
+AccountPolicy.prepend_mod_with('AccountPolicy')

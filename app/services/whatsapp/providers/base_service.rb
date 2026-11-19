@@ -11,27 +11,14 @@
 class Whatsapp::Providers::BaseService
   pattr_initialize [:whatsapp_channel!]
 
+  attr_reader :last_error
+
   def send_message(_phone_number, _message)
     raise 'Overwrite this method in child class'
   end
 
   def send_template(_phone_number, _template_info, _message)
     raise 'Overwrite this method in child class'
-  end
-
-  # Campaign-friendly method that returns structured result with error details
-  # Default implementation returns not-supported error; override in provider subclass
-  def send_template_with_result(_phone_number, _template_info)
-    {
-      ok: false,
-      message_id: nil,
-      error: {
-        code: nil,
-        message: 'send_template_with_result not supported for this provider',
-        details: nil,
-        fbtrace_id: nil
-      }
-    }
   end
 
   def sync_template
@@ -47,6 +34,7 @@ class Whatsapp::Providers::BaseService
   end
 
   def process_response(response, message)
+    @last_error = nil
     parsed_response = response.parsed_response
     if response.success? && parsed_response['error'].blank?
       parsed_response['messages'].first['id']
@@ -57,6 +45,7 @@ class Whatsapp::Providers::BaseService
   end
 
   def handle_error(response, message)
+    @last_error = parse_provider_error(response)
     Rails.logger.error response.body
     return if message.blank?
 
@@ -68,6 +57,22 @@ class Whatsapp::Providers::BaseService
     message.status = :failed
     message.save!
   end
+
+  def parse_provider_error(response)
+    parsed = response.parsed_response
+    error = parsed['error'] if parsed.is_a?(Hash)
+    return unless error.is_a?(Hash)
+
+    details = error['error_data']['details'] if error['error_data'].is_a?(Hash)
+    {
+      code: error['code'],
+      title: error['error_user_title'].presence || error['title'],
+      message: error['error_user_msg'].presence || details.presence || error['message'].presence,
+      details: details,
+      fbtrace_id: error['fbtrace_id']
+    }.compact_blank.presence
+  end
+  private :parse_provider_error
 
   # WhatsApp coexistence / username migration: a contact may become addressable only by a Business-Scoped
   # User ID (BSUID, e.g. "BR.123..."), with no phone number available. The Cloud API requires a BSUID to be
@@ -95,7 +100,12 @@ class Whatsapp::Providers::BaseService
   def create_rows(items)
     rows = []
     items.each do |item|
-      row = { 'id' => item['value'], 'title' => item['title'] }
+      row = {
+        'id' => item['value'] || item[:value],
+        'title' => item['title'] || item[:title]
+      }
+      description = item_description(item)
+      row['description'] = description if description.present?
       rows << row
     end
     rows
@@ -112,11 +122,20 @@ class Whatsapp::Providers::BaseService
   end
 
   def create_payload_based_on_items(message)
-    if message.content_attributes['items'].length <= 3
-      create_button_payload(message)
-    else
+    items = message.content_attributes['items']
+    if use_list_payload?(items)
       create_list_payload(message)
+    else
+      create_button_payload(message)
     end
+  end
+
+  def use_list_payload?(items)
+    items.length > 3 || items.any? { |item| item_description(item).present? }
+  end
+
+  def item_description(item)
+    item['description'] || item[:description]
   end
 
   def create_button_payload(message)
@@ -133,3 +152,5 @@ class Whatsapp::Providers::BaseService
     create_payload('list', message.outgoing_content, JSON.generate(json_hash))
   end
 end
+
+Whatsapp::Providers::BaseService.prepend_mod_with('Whatsapp::Providers::BaseService')

@@ -62,6 +62,7 @@ podman build \
     --manifest $IMAGE_NAME:$VERSION \
     -f docker/Dockerfile.commmate \
     --build-arg RAILS_ENV=production \
+    --build-arg COMMMATE_GIT_SHA="$CURRENT_COMMIT_FULL" \
     --build-arg NODE_OPTIONS="--max-old-space-size=4096" \
     --build-arg CACHE_BUST=$(date +%s) \
     --label "version=$VERSION" \
@@ -90,6 +91,7 @@ podman build \
     --manifest $IMAGE_NAME:$VERSION \
     -f docker/Dockerfile.commmate \
     --build-arg RAILS_ENV=production \
+    --build-arg COMMMATE_GIT_SHA="$CURRENT_COMMIT_FULL" \
     --build-arg NODE_OPTIONS="--max-old-space-size=4096" \
     --label "version=$VERSION" \
     --label "build-date=$BUILD_DATE" \
