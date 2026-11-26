@@ -98,6 +98,9 @@ class Webhooks::Trigger
   end
 
   def update_message_status(error)
+    # Evolution can send the message before its webhook response times out.
+    return if error.is_a?(SafeFetch::FetchError) && error.cause.is_a?(Net::ReadTimeout) && message.outgoing? && message.inbox.evolution_inbox?
+
     Messages::StatusUpdateService.new(message, 'failed', error.message).perform
   end
 
