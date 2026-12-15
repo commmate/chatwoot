@@ -109,6 +109,10 @@ class InboxPolicy < ApplicationPolicy
     @account_user.administrator?
   end
 
+  def set_whatsapp_callback_permission?
+    @account_user.administrator?
+  end
+
   private
 
   # CommMate: Check if user has templates_manage via per-user access_permissions

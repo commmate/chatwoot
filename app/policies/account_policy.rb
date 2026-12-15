@@ -44,6 +44,10 @@ class AccountPolicy < ApplicationPolicy
     @account_user.administrator?
   end
 
+  def legal_compliance?
+    @account_user.administrator?
+  end
+
   private
 
   def has_account_manage_permission?

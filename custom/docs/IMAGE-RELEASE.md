@@ -2,8 +2,31 @@
 
 **Purpose**: Build and publish CommMate Docker images from release branches  
 **Tools**: Podman (local), Docker Hub (registry)  
-**Last Updated**: January 2026  
-**Current Version**: v4.9.2.0
+**Last Updated**: December 2026
+**Current Version**: v4.20.3
+
+## CommMate v4.20.3
+
+This release integrates [Chatwoot v4.20.3](https://github.com/chatwoot/chatwoot/releases/tag/v4.20.3)
+on top of CommMate v4.20.0.1. It includes the 4.20.1–4.20.3 security updates,
+Ruby 3.4.13, email attachment fixes and delivery status webhooks. The Community
+Edition image keeps CommMate permissions, Evolution timeout handling, Resend and SFTP campaigns.
+
+- Build the `commmate/v4.20.3` revision for Linux AMD64 and ARM64 with the pinned
+  Chatwoot CE gem stage. Compile branded assets from the same Git revision.
+- Publish `commmate/commmate:v4.20.3` and promote its verified manifest to `:latest`.
+  Use Git tag `v4.20.3-commmate`. The commands further below use historical examples.
+- Fresh installs keep the existing administrator defaults and accept the same
+  environment overrides. Seeding no longer logs credentials. Set a unique password
+  before exposing an installation. Upgrades preserve existing credentials.
+- Message creation accepts names such as `outgoing` and `incoming`. Update clients
+  sending numeric `message_type` values. Omitting it still defaults to `outgoing`.
+- Back up the database and test migrations on staging. Allow time for index builds
+  and company domain normalization. Update Rails and Sidekiq together. Before enabling
+  last-message sorting on existing accounts, follow the
+  [per-account backfill instructions](../../docs/conversation-last-message-sort.md).
+  Verify role-based conversation visibility and Evolution message delivery before
+  promoting a pinned image to production.
 
 ---
 

@@ -32,7 +32,7 @@ existing_super_admin = User.where(type: 'SuperAdmin').first
 
 if existing_super_admin
   user = existing_super_admin
-  Rails.logger.info "  ✓ Super admin already exists: #{user.email} (not creating new one)"
+  Rails.logger.info '  ✓ Super admin already exists'
 else
   user = User.new(
     name: 'CommMate Admin',
@@ -42,7 +42,7 @@ else
   )
   user.skip_confirmation!
   user.save!
-  Rails.logger.info "  ✓ Created super admin: #{admin_email}"
+  Rails.logger.info '  ✓ Created super admin'
 end
 
 # Link super admin to account if not already linked
@@ -71,8 +71,3 @@ GlobalConfig.clear_cache
 
 Rails.logger.info ''
 Rails.logger.info '✅ CommMate seeding complete!'
-Rails.logger.info ''
-Rails.logger.info '🔑 Login credentials:'
-Rails.logger.info "   Email: #{admin_email}"
-Rails.logger.info "   Password: #{admin_password}"
-Rails.logger.info ''
