@@ -1,6 +1,34 @@
 require 'rails_helper'
 
 describe ChatwootHub do
+  around do |example|
+    with_modified_env(DISABLE_CHATWOOT_CONNECTIONS: nil, DISABLE_TELEMETRY: nil) { example.run }
+  end
+
+  before { allow(ChatwootApp).to receive(:enterprise?).and_return(true) }
+
+  context 'when running CommMate Community Edition' do
+    before do
+      allow(ChatwootApp).to receive(:enterprise?).and_return(false)
+      allow(RestClient).to receive(:post)
+    end
+
+    it 'blocks diagnostic and regular push even when the relay is explicitly enabled' do
+      with_modified_env ENABLE_PUSH_RELAY_SERVER: 'true', DISABLE_CHATWOOT_CONNECTIONS: 'false' do
+        described_class.send_push_with_response({})
+        described_class.send_push({})
+        expect(RestClient).not_to have_received(:post)
+      end
+    end
+
+    it 'skips registration, billing refresh and events with no environment flags' do
+      described_class.register_instance('sample', 'sample', 'agent@example.invalid')
+      described_class.sync_with_hub(refresh_billing: true)
+      described_class.emit_event('sample', {})
+      expect(RestClient).not_to have_received(:post)
+    end
+  end
+
   describe '.base_url' do
     it 'uses the static hub url' do
       expect(described_class::DEFAULT_BASE_URL).to eq('https://hub.2.chatwoot.com')
@@ -23,13 +51,11 @@ describe ChatwootHub do
         .merge(described_class.instance_metrics).to_json, { content_type: :json, accept: :json })
     end
 
-    it 'will not send instance metrics when telemetry is disabled' do
-      version = '1.1.1'
+    it 'skips the entire sync when telemetry is disabled' do
       with_modified_env DISABLE_TELEMETRY: 'true' do
-        allow(RestClient).to receive(:post).and_return({ version: version }.to_json)
-        expect(described_class.sync_with_hub['version']).to eq version
-        expect(RestClient).to have_received(:post).with(described_class.ping_url,
-                                                        described_class.instance_config.to_json, { content_type: :json, accept: :json })
+        allow(RestClient).to receive(:post)
+        expect(described_class.sync_with_hub).to eq({})
+        expect(RestClient).not_to have_received(:post)
       end
     end
 

@@ -2,6 +2,16 @@
 class ChatwootHub
   DEFAULT_BASE_URL = 'https://hub.2.chatwoot.com'.freeze
 
+  # CommMate ships Community Edition without a Hub client. Never fall back
+  # to a relay when an environment variable is absent or overridden.
+  def self.connections_disabled?
+    !ChatwootApp.enterprise? || ActiveModel::Type::Boolean.new.cast(ENV.fetch('DISABLE_CHATWOOT_CONNECTIONS', false))
+  end
+
+  def self.push_relay_enabled?
+    !connections_disabled? && ActiveModel::Type::Boolean.new.cast(ENV.fetch('ENABLE_PUSH_RELAY_SERVER', true))
+  end
+
   def self.base_url
     DEFAULT_BASE_URL
   end
@@ -49,6 +59,8 @@ class ChatwootHub
   end
 
   def self.support_config
+    return {} if connections_disabled?
+
     {
       support_website_token: InstallationConfig.find_by(name: 'CHATWOOT_SUPPORT_WEBSITE_TOKEN')&.value,
       support_script_url: InstallationConfig.find_by(name: 'CHATWOOT_SUPPORT_SCRIPT_URL')&.value,
@@ -83,8 +95,7 @@ class ChatwootHub
   end
 
   def self.sync_with_hub(refresh_billing: false)
-    # CommMate: Disabled external connections to Chatwoot Hub
-    return {} if ENV['DISABLE_CHATWOOT_CONNECTIONS'] == 'true'
+    return {} if connections_disabled?
     return {} if ENV['DISABLE_TELEMETRY'] == 'true'
 
     begin
@@ -102,8 +113,7 @@ class ChatwootHub
   end
 
   def self.register_instance(company_name, owner_name, owner_email)
-    # CommMate: Disabled external connections to Chatwoot Hub
-    return if ENV['DISABLE_CHATWOOT_CONNECTIONS'] == 'true'
+    return if connections_disabled?
 
     info = { company_name: company_name, owner_name: owner_name, owner_email: owner_email, subscribed_to_mailers: true }
     RestClient.post(registration_url, info.merge(instance_config).to_json, { content_type: :json, accept: :json })
@@ -114,7 +124,7 @@ class ChatwootHub
   end
 
   def self.send_push(fcm_options)
-    return if ENV['DISABLE_CHATWOOT_CONNECTIONS'] == 'true'
+    return unless push_relay_enabled?
 
     send_push_with_response(fcm_options)
   rescue *ExceptionList::REST_CLIENT_EXCEPTIONS => e
@@ -124,13 +134,14 @@ class ChatwootHub
   end
 
   def self.send_push_with_response(fcm_options)
+    return unless push_relay_enabled?
+
     info = { fcm_options: fcm_options }
     RestClient.post(push_notification_url, info.merge(instance_config).to_json, { content_type: :json, accept: :json })
   end
 
   def self.emit_event(event_name, event_data)
-    # CommMate: Disabled external connections to Chatwoot Hub
-    return if ENV['DISABLE_CHATWOOT_CONNECTIONS'] == 'true'
+    return if connections_disabled?
     return if ENV['DISABLE_TELEMETRY']
 
     info = { event_name: event_name, event_data: event_data }

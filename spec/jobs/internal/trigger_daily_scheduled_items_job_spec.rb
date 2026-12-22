@@ -21,12 +21,20 @@ RSpec.describe Internal::TriggerDailyScheduledItemsJob do
   it 'schedules the version check at a stable minute in production' do
     allow(Rails.env).to receive(:production?).and_return(true)
 
+    allow(ChatwootHub).to receive(:connections_disabled?).and_return(false)
     travel_to Time.zone.parse('2026-03-17 08:00:00 UTC') do
       perform_job
 
       expect(Internal::CheckNewVersionsJob).to have_received(:set).with(wait_until: scheduled_time)
       expect(configured_job).to have_received(:perform_later)
     end
+  end
+
+  it 'keeps local maintenance while offline without scheduling the version check' do
+    allow(Rails.env).to receive(:production?).and_return(true)
+    allow(ChatwootHub).to receive(:connections_disabled?).and_return(true)
+    expect { perform_job }.to have_enqueued_job(Internal::ExpireDataOperationFilesJob)
+    expect(Internal::CheckNewVersionsJob).not_to have_received(:set)
   end
 
   it 'does not schedule the version check outside production' do

@@ -1,6 +1,6 @@
 <script setup>
 import { computed, watch } from 'vue';
-import { money } from './format';
+import { money, displayDuration } from './format';
 import { startingRate } from './stayPricing';
 import StayCapacity from './StayCapacity.vue';
 
@@ -134,7 +134,7 @@ function mode(value) {
         <span class="flex-1 break-words leading-5">
           {{ service.name }}
           <span class="block text-xs font-normal text-n-slate-11">
-            {{ $t('AGENDA.MINS', { count: service.duration }) }}
+            {{ displayDuration(service.duration, $i18n.locale) }}
           </span>
         </span>
         <span v-if="service.price_cents !== null" class="tabular-nums">

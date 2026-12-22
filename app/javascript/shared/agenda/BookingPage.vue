@@ -69,7 +69,7 @@ const stayRequest = computed(() => ({
 const loadNights = (params, signal) =>
   axios.get(page + '/nights', { params, signal });
 const provider = ref('any');
-const providers = ref([]);
+const providers = ref(null);
 const matched = ref(null);
 const revision = ref(0);
 const start = ref('');
@@ -178,7 +178,7 @@ watch(selected, async (ids, previous, onCleanup) => {
   )
     clearCoupon();
   provider.value = 'any';
-  providers.value = [];
+  providers.value = null;
   range.value = null;
   if (!ids.length || stay.value) return;
   const controller = new AbortController();
@@ -188,7 +188,9 @@ watch(selected, async (ids, previous, onCleanup) => {
       params: { service_ids: ids },
       signal: controller.signal,
     });
-    if (!controller.signal.aborted) providers.value = data;
+    if (controller.signal.aborted) return;
+    providers.value = data;
+    if (data.length === 1) provider.value = data[0].key;
   } catch (e) {
     if (!controller.signal.aborted) error.value = errorMessage(e, t);
   }
@@ -421,7 +423,19 @@ function reload() {
               :listing="stay"
               :load="loadNights"
             />
-            <label v-else-if="selected.length">
+            <p
+              v-else-if="selected.length && !providers && !error"
+              role="status"
+            >
+              {{ t('AGENDA.LOADING') }}
+            </p>
+            <p v-else-if="providers?.length === 0" role="status">
+              {{ t('AGENDA.NO_TIMES') }}
+            </p>
+            <p v-else-if="providers?.length === 1">
+              {{ [t('AGENDA.PROVIDER'), providers[0].name].join(' · ') }}
+            </p>
+            <label v-else-if="providers?.length > 1">
               {{ $t('AGENDA.PROVIDER') }}
               <select
                 v-model="provider"
@@ -438,7 +452,7 @@ function reload() {
               </select>
             </label>
             <TimePicker
-              v-if="selected.length && !stay"
+              v-if="providers?.length && !stay"
               :key="provider + revision"
               v-model="start"
               :initial-date="calendar.today"
@@ -592,7 +606,7 @@ function reload() {
             <span class="i-lucide-clock size-4" />
             {{ displayTime(start, calendar.time_zone, true) }}
           </div>
-          <p v-if="selected.length && !stay" class="text-sm text-n-slate-11">
+          <p v-if="providers?.length && !stay" class="text-sm text-n-slate-11">
             {{
               [
                 $t('AGENDA.PROVIDER'),

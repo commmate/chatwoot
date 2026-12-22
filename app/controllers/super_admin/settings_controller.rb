@@ -3,6 +3,8 @@ class SuperAdmin::SettingsController < SuperAdmin::ApplicationController
 
   # Also the Stripe portal's return URL, so a failed sync must say so instead of claiming a refresh.
   def refresh
+    return redirect_to(super_admin_settings_path) if ChatwootHub.connections_disabled?
+
     if Internal::CheckNewVersionsJob.perform_now(refresh_billing: true)
       redirect_to super_admin_settings_path, notice: I18n.t('super_admin.settings.refresh_succeeded')
     else

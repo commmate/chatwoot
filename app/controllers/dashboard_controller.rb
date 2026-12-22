@@ -52,7 +52,9 @@ class DashboardController < ActionController::Base
   end
 
   def set_global_config
-    @global_config = GlobalConfig.get(*GLOBAL_CONFIG_KEYS).merge(app_config)
+    keys = GLOBAL_CONFIG_KEYS
+    keys -= %w[CHATWOOT_INBOX_TOKEN CLOUD_ANALYTICS_TOKEN CAPTAIN_TOOLS_CATALOG_URL] if ChatwootHub.connections_disabled?
+    @global_config = GlobalConfig.get(*keys).merge(app_config)
   end
 
   def set_dashboard_scripts
@@ -96,12 +98,6 @@ class DashboardController < ActionController::Base
       AZURE_APP_ID: GlobalConfigService.load('AZURE_APP_ID', ''),
       GIT_SHA: GIT_HASH,
       ALLOWED_LOGIN_METHODS: allowed_login_methods,
-      EVOLUTION_API_ENABLED: GlobalConfigService.load('EVOLUTION_API_ENABLED', 'false'),
-      RESEND_ENABLED: GlobalConfigService.load('RESEND_ENABLED', 'false'),
-      RESEND_MASTER_KEY_CONFIGURED: GlobalConfig.get_value('RESEND_MASTER_API_KEY').present?,
-      SFTP_CAMPAIGNS_ENABLED: GlobalConfigService.load('SFTP_CAMPAIGNS_ENABLED', 'false'),
-      SFTP_CAMPAIGNS_HOST: GlobalConfigService.load('SFTP_CAMPAIGNS_HOST', ''),
-      SFTP_CAMPAIGNS_PORT: GlobalConfigService.load('SFTP_CAMPAIGNS_PORT', '22'),
       ACTIVE_PLATFORM_BANNERS: active_platform_banners,
       ACTIVE_FEATURE_ANNOUNCEMENTS: active_feature_announcements
     }
@@ -109,6 +105,12 @@ class DashboardController < ActionController::Base
 
   def commmate_app_config
     {
+      EVOLUTION_API_ENABLED: GlobalConfigService.load('EVOLUTION_API_ENABLED', 'false'),
+      RESEND_ENABLED: GlobalConfigService.load('RESEND_ENABLED', 'false'),
+      RESEND_MASTER_KEY_CONFIGURED: GlobalConfig.get_value('RESEND_MASTER_API_KEY').present?,
+      SFTP_CAMPAIGNS_ENABLED: GlobalConfigService.load('SFTP_CAMPAIGNS_ENABLED', 'false'),
+      SFTP_CAMPAIGNS_HOST: GlobalConfigService.load('SFTP_CAMPAIGNS_HOST', ''),
+      SFTP_CAMPAIGNS_PORT: GlobalConfigService.load('SFTP_CAMPAIGNS_PORT', '22'),
       COMMMATE_ALLOW_PERSONAL_EMAIL_SIGNUP: GlobalConfigService.load('COMMMATE_ALLOW_PERSONAL_EMAIL_SIGNUP', 'false'),
       COMMMATE_POST_SIGNUP_EVOLUTION_ONBOARDING: GlobalConfigService.load('COMMMATE_POST_SIGNUP_EVOLUTION_ONBOARDING', 'false')
     }

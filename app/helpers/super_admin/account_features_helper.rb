@@ -9,6 +9,8 @@ module SuperAdmin::AccountFeaturesHelper
 
   # The list the dashboard shows its "Learn more" links from (dashboard/helper/featureHelper.js).
   def self.feature_help_urls
+    return {} if ChatwootHub.connections_disabled?
+
     YAML.safe_load(Rails.root.join('config/feature_help_urls.yml').read).freeze
   end
 

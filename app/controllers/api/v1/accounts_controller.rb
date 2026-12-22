@@ -69,6 +69,8 @@ class Api::V1::AccountsController < Api::BaseController
   private
 
   def latest_chatwoot_version
+    return if ChatwootHub.connections_disabled?
+
     Redis::Alfred.get(Redis::Alfred::LATEST_CHATWOOT_VERSION)
   end
 

@@ -32,6 +32,16 @@ RSpec.describe 'Agenda', type: :request do
     end
   end
 
+  it 'defaults the public booking and management pages to Brazilian Portuguese with an explicit English option' do
+    [public_path, "#{public_path}/manage"].each do |url|
+      get url, headers: { 'Accept-Language' => 'en-US,en;q=0.9' }
+      expect(response).to have_http_status(:ok)
+      expect(response.body).to include('<html lang="pt-BR">')
+      get url, params: { locale: 'en' }
+      expect(response.body).to include('<html lang="en">')
+    end
+  end
+
   describe 'public service catalog' do
     let(:rental) { calendar.services.create!(name: 'Cabin', stay: true, max_guests: 4, check_in: '15:00', check_out: '11:00', price_cents: nil) }
 

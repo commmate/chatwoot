@@ -4,6 +4,24 @@ import { nightlyRate } from './stayPricing';
 export const money = (cents, currency) =>
   formatCurrencyAmount(cents / 100, currency);
 
+export function displayDuration(totalMinutes, locale) {
+  const lang = locale.replace('_', '-');
+  const unitLabel = (value, unit) =>
+    new Intl.NumberFormat(lang, {
+      style: 'unit',
+      unit,
+      unitDisplay: 'long',
+    }).format(value);
+  const hours = Math.floor(totalMinutes / 60);
+  const minutes = totalMinutes % 60;
+  if (!hours) return unitLabel(minutes, 'minute');
+  if (!minutes) return unitLabel(hours, 'hour');
+  return new Intl.ListFormat(lang).format([
+    unitLabel(hours, 'hour'),
+    unitLabel(minutes, 'minute'),
+  ]);
+}
+
 export function plusDays(day, offset) {
   const date = new Date(day);
   date.setUTCDate(date.getUTCDate() + offset);

@@ -48,6 +48,7 @@ RSpec.describe 'Installation::Onboarding API', type: :request do
       end
 
       it 'will call register instance when checkboxes are checked' do
+        allow(ChatwootHub).to receive(:connections_disabled?).and_return(false)
         post '/installation/onboarding', params: { user: {}, subscribe_to_updates: 1 }
         expect(ChatwootHub).to have_received(:register_instance)
       end

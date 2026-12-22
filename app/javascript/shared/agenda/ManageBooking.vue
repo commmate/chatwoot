@@ -5,7 +5,7 @@ import axios from 'axios';
 import VueHcaptcha from '@hcaptcha/vue3-hcaptcha';
 import StayPicker from './StayPicker.vue';
 import TimePicker from './TimePicker.vue';
-import { agendaDates, errorMessage } from './format';
+import { agendaDates, displayDuration, errorMessage } from './format';
 
 const props = defineProps({ calendar: { type: Object, required: true } });
 const { t, locale } = useI18n();
@@ -67,9 +67,12 @@ function select(action) {
   start.value = '';
   range.value = null;
   provider.value =
+    (booking.value?.providers?.length === 1 &&
+      booking.value.providers[0].key) ||
     booking.value?.providers?.find(
       item => item.key === booking.value.provider_key
-    )?.key || 'any';
+    )?.key ||
+    'any';
 }
 async function refresh() {
   try {
@@ -186,7 +189,7 @@ async function confirm() {
                 booking.services.join(' + '),
                 booking.nights
                   ? t('AGENDA.NIGHTS', booking.nights)
-                  : t('AGENDA.MINS', { count: booking.duration }),
+                  : displayDuration(booking.duration, locale),
               ].join(' · ')
             }}
           </p>
@@ -268,7 +271,14 @@ async function confirm() {
                 />
               </template>
               <template v-else>
-                <label>
+                <p v-if="booking.providers.length === 1">
+                  {{
+                    [t('AGENDA.PROVIDER'), booking.providers[0].name].join(
+                      ' · '
+                    )
+                  }}
+                </p>
+                <label v-else>
                   {{ t('AGENDA.PROVIDER') }}
                   <select
                     v-model="provider"

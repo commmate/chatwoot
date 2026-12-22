@@ -3,8 +3,7 @@ class Internal::CheckNewVersionsJob < ApplicationJob
 
   def perform(refresh_billing: false)
     return unless Rails.env.production?
-    # CommMate: Disabled version checks to Chatwoot Hub
-    return if ENV['DISABLE_CHATWOOT_CONNECTIONS'] == 'true'
+    return if ChatwootHub.connections_disabled?
 
     @instance_info = ChatwootHub.sync_with_hub(refresh_billing: refresh_billing)
     update_version_info

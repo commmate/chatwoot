@@ -7,6 +7,7 @@ RSpec.describe 'Super Admin settings API', type: :request do
     before { sign_in(super_admin, scope: :super_admin) }
 
     it 'confirms the refresh when hub was reached' do
+      allow(ChatwootHub).to receive(:connections_disabled?).and_return(false)
       allow(Internal::CheckNewVersionsJob).to receive(:perform_now).with(refresh_billing: true).and_return(true)
 
       get '/super_admin/settings/refresh'
@@ -16,6 +17,7 @@ RSpec.describe 'Super Admin settings API', type: :request do
     end
 
     it 'says hub could not be reached when the sync failed' do
+      allow(ChatwootHub).to receive(:connections_disabled?).and_return(false)
       allow(Internal::CheckNewVersionsJob).to receive(:perform_now).with(refresh_billing: true).and_return(false)
 
       get '/super_admin/settings/refresh'

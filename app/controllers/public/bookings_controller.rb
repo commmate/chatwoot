@@ -88,8 +88,7 @@ class Public::BookingsController < PublicController
   end
 
   def set_language
-    language = params[:locale].presence || request.headers['Accept-Language'].to_s.split(',').first.presence || @calendar&.account&.locale
-    @language = language.to_s.match?(/\Apt(?:[-_;]|$)/i) ? 'pt-BR' : 'en'
+    @language = params[:locale].to_s.match?(/\Aen(?:[-_]|$)/i) ? 'en' : 'pt-BR'
   end
 
   def with_published_calendar

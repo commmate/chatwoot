@@ -1,5 +1,5 @@
 <script setup>
-import { money } from './format';
+import { money, displayDuration } from './format';
 import StayCapacity from './StayCapacity.vue';
 
 defineProps({
@@ -83,7 +83,9 @@ defineProps({
             ? $t('AGENDA.STAY_TOTAL', {
                 length: $t('AGENDA.NIGHTS', quote.nights),
               })
-            : $t('AGENDA.TOTAL', { count: quote.duration })
+            : $t('AGENDA.TOTAL', {
+                duration: displayDuration(quote.duration, $i18n.locale),
+              })
         }}
       </span>
       <span v-if="quote.subtotal_cents">{{

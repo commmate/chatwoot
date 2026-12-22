@@ -5,6 +5,7 @@
 docker-compose.*
 docker/Dockerfile
 docker/dockerfiles
+deployment/
 log
 storage
 public/system

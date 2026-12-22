@@ -9,7 +9,7 @@ import StayPricingFields from './StayPricingFields.vue';
 import { amount, toCents, ratesFor } from './stayRates';
 import StayCapacity from 'shared/agenda/StayCapacity.vue';
 import ShiftEditor from './ShiftEditor.vue';
-import { money, errorMessage } from 'shared/agenda/format';
+import { money, displayDuration, errorMessage } from 'shared/agenda/format';
 
 const props = defineProps({
   calendar: { type: Object, required: true },
@@ -17,7 +17,7 @@ const props = defineProps({
   section: { type: String, required: true },
 });
 const emit = defineEmits(['saved']);
-const { t } = useI18n();
+const { t, locale } = useI18n();
 const service = ref(null);
 const coupon = ref(null);
 const confirm = ref(false);
@@ -314,7 +314,7 @@ function saveCoupon() {
             {{
               item.stay
                 ? t('AGENDA.STAY_HOURS', item)
-                : t('AGENDA.MINS', { count: item.duration })
+                : displayDuration(item.duration, locale)
             }}
           </span>
           <span class="font-medium">

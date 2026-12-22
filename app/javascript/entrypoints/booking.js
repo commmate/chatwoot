@@ -13,7 +13,7 @@ createApp(calendar?.manage ? ManageBooking : BookingPage, { calendar })
     createI18n({
       legacy: false,
       locale: document.documentElement.lang,
-      fallbackLocale: 'en',
+      fallbackLocale: 'pt-BR',
       messages: { en, 'pt-BR': ptBR },
     })
   )

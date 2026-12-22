@@ -41,6 +41,68 @@ describe('Agenda booking page', () => {
     vi.restoreAllMocks();
   });
 
+  it('pins the only eligible provider before loading times, without asking the guest', async () => {
+    await wrapper.get('input[type=checkbox]').setValue(true);
+    await flushPromises();
+    expect(wrapper.find('select').exists()).toBe(false);
+    expect(wrapper.text()).not.toContain(en.AGENDA.ANY_PROVIDER);
+    expect(wrapper.get('aside').text()).toContain('Bia');
+    const calls = axios.get.mock.calls.filter(([url]) =>
+      url.endsWith('/slots')
+    );
+    expect(calls).toHaveLength(1);
+    expect(calls[0][1].params.provider_key).toBe('bia');
+  });
+
+  it('keeps Anyone available for two providers and pins a single match after adding a service', async () => {
+    const bia = { key: 'bia', name: 'Bia' };
+    axios.get.mockImplementation(async (url, { params }) => {
+      if (url.endsWith('/slots')) return { data: {} };
+      return {
+        data:
+          params.service_ids.length === 1
+            ? [bia, { key: 'lu', name: 'Lu' }]
+            : [bia],
+      };
+    });
+    const services = wrapper.findAll('input[type=checkbox]');
+    await services[0].setValue(true);
+    await flushPromises();
+    expect(wrapper.get('select').element.value).toBe('any');
+    await wrapper.get('select').setValue('lu');
+    await services[1].setValue(true);
+    await flushPromises();
+    expect(wrapper.find('select').exists()).toBe(false);
+    expect(wrapper.get('aside').text()).toContain('Bia');
+    expect(axios.get.mock.lastCall[1].params.provider_key).toBe('bia');
+  });
+
+  it.each([
+    ['en', en, ['1 hour', '2 hours', '2 hours and 30 minutes', '1 minute']],
+    ['pt-BR', ptBR, ['1 hora', '2 horas', '2 horas e 30 minutos', '1 minuto']],
+  ])(
+    'formats partial and whole hours for guests in %s',
+    async (locale, messages, labels) => {
+      wrapper.unmount();
+      config.global.plugins = [
+        createI18n({ legacy: false, locale, messages: { [locale]: messages } }),
+      ];
+      const services = [60, 120, 150, 1].map((duration, id) => ({
+        id: id + 1,
+        name: 'Service',
+        price_cents: 1500,
+        duration,
+      }));
+      wrapper = mount(BookingPage, {
+        props: { calendar: { ...calendar, services } },
+      });
+      labels.forEach(label => expect(wrapper.text()).toContain(label));
+      await wrapper.findAll('input[type=checkbox]')[2].setValue(true);
+      await flushPromises();
+      expect(wrapper.get('aside').text()).toContain(labels[2]);
+    }
+  );
+
   describe('published catalog', () => {
     const stay = {
       id: 7,
@@ -237,7 +299,9 @@ describe('Agenda booking page', () => {
     expect(wrapper.get('aside').text()).toContain('30 min');
     await choices[1].setValue(true);
     await flushPromises();
-    expect(wrapper.get('aside').text()).toMatch(/75 min\s*R\$\s*80,50/);
+    expect(wrapper.get('aside').text()).toMatch(
+      /1 hour and 15 minutes\s*R\$\s*80,50/
+    );
     const quote = {
       items: calendar.services,
       currency: 'BRL',
