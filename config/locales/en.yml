@@ -30,6 +30,11 @@
 # available at https://guides.rubyonrails.org/i18n.html.
 
 en:
+  helpers:
+    label:
+      account:
+        feature_commmate_agenda: "Agenda and public booking"
+        feature_commmate_booking_messages: "Local templates and booking automations"
   agenda:
     stay_receipt: "We received your stay request. We’re checking availability and will reply as soon as possible."
     stay_confirmation: "Your stay is confirmed. Thank you for booking with us!"

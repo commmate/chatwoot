@@ -17,6 +17,11 @@
 #To learn more, please read the Rails Internationalization guide
 #available at https://guides.rubyonrails.org/i18n.html.
 pt_BR:
+  helpers:
+    label:
+      account:
+        feature_commmate_agenda: "Agenda e reservas públicas"
+        feature_commmate_booking_messages: "Modelos locais e automações de reservas"
   agenda:
     stay_receipt: "Recebemos sua solicitação de hospedagem. Estamos verificando a disponibilidade e responderemos assim que possível."
     stay_confirmation: "Sua hospedagem está confirmada. Agradecemos pela reserva!"

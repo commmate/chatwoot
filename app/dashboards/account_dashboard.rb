@@ -22,7 +22,7 @@ class AccountDashboard < Administrate::BaseDashboard
 
                                  attributes
                                else
-                                 {}
+                                 { feature_commmate_agenda: Field::Boolean, feature_commmate_booking_messages: Field::Boolean }
                                end
 
   ATTRIBUTE_TYPES = {
@@ -86,7 +86,7 @@ class AccountDashboard < Administrate::BaseDashboard
                                  attrs << :captain_models
                                  attrs
                                else
-                                 []
+                                 %i[feature_commmate_agenda feature_commmate_booking_messages]
                                end
   FORM_ATTRIBUTES = (%i[
     name

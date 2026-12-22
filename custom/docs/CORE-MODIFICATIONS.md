@@ -24,6 +24,8 @@ CommMate maintains minimal modifications to Chatwoot core, focusing on:
 
 ## CommMate Agenda
 
+- Keep the two off-by-default flags at the end of their feature column. The Community Edition account dashboard exposes just these two extra controls through the native boolean fields. They update individual bits and preserve other account settings. Test the rendered Super Admin form with Enterprise disabled.
+
 [Agenda](AGENDA.md) keeps scheduling in dedicated Rails and Vue files. When merging upstream, preserve these shared changes.
 
 - `config/routes.rb` draws the separate Agenda routes. Keep the anonymous booking page ahead of dashboard fallback routes.
