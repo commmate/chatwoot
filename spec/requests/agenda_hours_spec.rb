@@ -24,6 +24,31 @@ RSpec.describe 'Agenda agent and business hours', type: :request do
     allow(Rack::Attack.cache.store).to receive(:increment).and_return(1)
   end
 
+  it 'prefers whole hours and includes exact half-hour shift openings for a service that fits' do
+    [%w[07:30 10:00], %w[14:30 16:00], %w[20:30 23:00]].each do |first, last|
+      Agenda::Shift.create!(account_user: member, weekday: 1, opens_at: first, closes_at: last)
+    end
+    expect(monday_slots).to eq(%w[07:30 08:00 09:00 14:30 15:00 20:30 21:00 22:00])
+    service.update!(duration: 120)
+    expect(monday_slots).to eq(%w[07:30 20:30])
+  end
+
+  it 'offers a half hour only when the selected provider is released at that time' do
+    Agenda::Shift.create!(account_user: member, weekday: 1, opens_at: '07:00', closes_at: '12:00')
+    event = calendar.events.create!(account_user: member, title: 'Service', kind: 'appointment',
+                                    starts_at: '2027-01-04T10:00Z', ends_at: '2027-01-04T11:30Z')
+    expect(monday_slots).to eq(%w[08:30 09:00 10:00 11:00])
+    event.update!(ends_at: '2027-01-04T11:15Z')
+    expect(monday_slots).to eq(%w[09:00 10:00 11:00])
+    get "#{url}/providers", params: selection.merge(starts_at: '2027-01-04T11:30:00Z')
+    expect(response).to have_http_status(:conflict)
+  end
+
+  def monday_slots
+    get "#{url}/slots", params: selection.merge(date: '2027-01-04')
+    response.parsed_body.fetch('2027-01-04').map { |time| Time.rfc3339(time).in_time_zone(calendar.zone).strftime('%H:%M') }
+  end
+
   it 'only lets Manage Agents read or change the selected membership, without access to business settings' do
     manager = create(:user, account: account)
     manager.account_users.first.update!(access_permissions: ['settings_agents_manage'])
@@ -92,8 +117,8 @@ RSpec.describe 'Agenda agent and business hours', type: :request do
     calendar.events.create!(account_user: member, title: 'Away', kind: 'event', starts_at: '2027-01-04T18:00Z', ends_at: '2027-01-04T19:00Z')
     get "#{url}/slots", params: selection.merge(date: '2027-01-04')
     times = response.parsed_body.fetch('2027-01-04').map { |time| Time.rfc3339(time).utc.strftime('%H:%M') }
-    expect(times).to include('11:00', '12:30', '17:00', '19:00', '21:00')
-    expect(times).not_to include('10:45', '12:45', '14:30', '17:15', '21:15')
+    expect(times).to eq(%w[11:00 12:00 17:00 19:00 20:00 21:00])
+    expect(times).not_to include('10:45', '12:30', '12:45', '14:30', '17:15', '21:15')
     expect(response.parsed_body['2027-01-05']).to be_empty
     post url, params: selection.merge(starts_at: '2027-01-04T12:45:00Z', duration: 60, subtotal_cents: 0, total_cents: 0, currency: 'BRL'), as: :json
     expect(response).to have_http_status(:conflict)

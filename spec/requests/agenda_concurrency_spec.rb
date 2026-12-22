@@ -28,7 +28,8 @@ RSpec.describe 'Agenda concurrent booking', type: :request do
   end
 
   it 'allows only one of two overlapping appointments' do
-    expect(race([start, start + 15.minutes])).to contain_exactly(201, 409)
+    service.update!(duration: 90)
+    expect(race([start, start + 1.hour], duration: 90)).to contain_exactly(201, 409)
     expect(calendar.events.count).to eq(1)
   end
 

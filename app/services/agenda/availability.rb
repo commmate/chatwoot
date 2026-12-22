@@ -1,6 +1,4 @@
 class Agenda::Availability
-  STEP = 15.minutes
-
   attr_reader :quote, :providers
 
   def initialize(calendar, attributes, provider: nil, reservation: nil, include_hidden: reservation.present?)
@@ -84,10 +82,19 @@ class Agenda::Availability
 
   def add_slots(times, member_id, start, finish)
     busy = @busy.fetch(member_id, [])
-    while start + @duration <= finish
-      times[start.utc] ||= member_id if free?(busy, start, member_id)
-      start += STEP
+    slot = start.beginning_of_hour
+    while slot + @duration <= finish
+      times[slot.utc] ||= member_id if eligible_start?(slot, start, busy) && free?(busy, slot, member_id)
+      slot += 30.minutes
     end
+  end
+
+  # A half-hour start must reopen this provider's availability, never another's.
+  def eligible_start?(slot, opening, busy)
+    return false if slot < opening
+    return true if slot.min.zero?
+
+    slot.min == 30 && (slot == opening || busy.any? { |event| event.ends_at == slot })
   end
 
   def free?(busy, start, member_id)

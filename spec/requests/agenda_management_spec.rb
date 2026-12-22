@@ -179,10 +179,10 @@ RSpec.describe 'Agenda private management', type: :request do
     revision = response.parsed_body['revision']
     one.update!(price_cents: 9900, duration: 60)
     get "#{path}/slots", params: { date: start.to_date.iso8601, provider_key: key, revision: revision }, headers: link_headers
-    expect(response.parsed_body.values.flatten).to include((start + 15.minutes).iso8601)
-    post path, params: params.merge(revision: revision, starts_at: (start + 15.minutes).iso8601), headers: link_headers, as: :json
+    expect(response.parsed_body.values.flatten).to include((start + 1.hour).iso8601)
+    post path, params: params.merge(revision: revision, starts_at: (start + 1.hour).iso8601), headers: link_headers, as: :json
     expect(response).to have_http_status(:no_content)
-    expect(booking.reload.ends_at).to eq(start + 90.minutes)
+    expect(booking.reload.ends_at).to eq(start + 135.minutes)
     expect(booking.quote['total_cents']).to eq(7245)
     expect(coupon.reload.uses).to eq(1)
   end

@@ -421,7 +421,7 @@ RSpec.describe 'Agenda', type: :request do
       key = response.parsed_body.sole['key']
       expect(key).not_to eq(provider.id.to_s)
       get "#{public_path}/slots", params: selection.merge(provider_key: key)
-      expect(response.parsed_body['2027-01-04'].length).to eq(4)
+      expect(response.parsed_body['2027-01-04']).to eq([booking[:starts_at]])
       provider.update!(access_permissions: [])
       get "#{public_path}/providers", params: selection
       expect(response).to have_http_status(:not_found)
@@ -432,7 +432,7 @@ RSpec.describe 'Agenda', type: :request do
       get "#{public_path}/providers", params: selection
       key = response.parsed_body.first['key']
       get "#{public_path}/slots", params: selection.merge(provider_key: 'any')
-      expect(response.parsed_body['2027-01-04'].length).to eq(4)
+      expect(response.parsed_body['2027-01-04']).to eq([booking[:starts_at]])
       post "#{path}/events", params: event.merge(starts_at: '2027-01-04T09:00'), headers: agent.create_new_auth_token, as: :json
       post public_path, params: booking.merge(provider_key: key), as: :json
       expect(response).to have_http_status(:conflict)
@@ -448,7 +448,7 @@ RSpec.describe 'Agenda', type: :request do
       pedicure.account_users << other
       Agenda::Shift.find_by!(account_user: other).update!(opens_at: '11:00', closes_at: '13:00')
       get "#{public_path}/slots", params: selection.merge(provider_key: 'any')
-      expect(response.parsed_body['2027-01-04'].length).to eq(8)
+      expect(response.parsed_body['2027-01-04']).to eq(%w[2027-01-04T12:00:00Z 2027-01-04T14:00:00Z])
       manicure.update!(duration: 90)
       get "#{public_path}/slots", params: selection
       expect(response.parsed_body.values.flatten).to be_empty
