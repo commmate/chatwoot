@@ -1,3 +1,4 @@
+import { requireBookingFeature } from 'dashboard/routes/dashboard/agenda/bookingAccess';
 import { FEATURE_FLAGS } from '../../../../featureFlags';
 import { frontendURL } from '../../../../helper/URLHelper';
 import SettingsWrapper from '../SettingsWrapper.vue';
@@ -18,6 +19,7 @@ export default {
         {
           path: 'local-templates',
           name: 'local_booking_templates',
+          beforeEnter: requireBookingFeature,
           component: () => import('../agenda/LocalTemplates.vue'),
           meta: {
             featureFlag: FEATURE_FLAGS.BOOKING_MESSAGES,
