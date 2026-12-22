@@ -6,7 +6,14 @@ import AutomationInstantTrigger from './components/AutomationInstantTrigger.vue'
 import AutomationMonitorSelect from './components/AutomationMonitorSelect.vue';
 import AutomationRunTypeSelector from './components/AutomationRunTypeSelector.vue';
 import AutomationWaitCondition from './components/AutomationWaitCondition.vue';
+import BookingOffset from '../agenda/BookingOffset.vue';
+import AutomationActions from './components/AutomationActions.vue';
+import { editableBooking } from '../agenda/bookingRule';
 import MonitorsAPI from 'dashboard/api/monitors';
+
+vi.mock('dashboard/composables/store', () => ({
+  useMapGetter: () => ref([{ id: 7, title: 'Updates' }]),
+}));
 
 vi.mock('vue-i18n', () => ({
   useI18n: () => ({ t: key => key }),
@@ -18,6 +25,8 @@ const featureState = vi.hoisted(() => ({
     'conversation_monitors',
     'automations',
     'delayed_automations',
+    'commmate_agenda',
+    'commmate_booking_messages',
     'captain_classifier',
   ]),
   cloud: { value: true },
@@ -185,12 +194,64 @@ describe('AutomationRuleForm', () => {
       'conversation_monitors',
       'automations',
       'delayed_automations',
+      'commmate_agenda',
+      'commmate_booking_messages',
       'captain_classifier',
     ]);
     featureState.cloud.value = true;
     MonitorsAPI.get.mockResolvedValue({
       data: { payload: [{ id: 7, name: 'Refunds' }], meta: { total_count: 1 } },
     });
+  });
+
+  it('keeps a saved booking follow-up anchored to the appointment end', async () => {
+    const automation = {
+      ...buildAutomation(),
+      event_name: 'agenda_booking_follow_up',
+      execution_delay: 2880,
+      conditions: [
+        { attribute_key: 'labels', filter_operator: 'equal_to', values: [7] },
+      ],
+      actions: [{ action_name: 'send_message', action_params: ['Thank you'] }],
+    };
+    const wrapper = mountComponent({
+      mode: 'edit',
+      automation: editableBooking(automation),
+    });
+    wrapper.vm.open(automation.execution_delay);
+    await nextTick();
+    expect(wrapper.findComponent(AutomationWaitCondition).exists()).toBe(false);
+    expect(wrapper.findComponent(BookingOffset).props('modelValue')).toBe(2880);
+    expect(
+      wrapper
+        .findComponent(AutomationInstantTrigger)
+        .props('filterTypes')
+        .map(f => f.attributeKey)
+    ).toEqual(['labels', 'agenda_origin', 'agenda_services']);
+    expect(
+      wrapper
+        .findComponent(AutomationActions)
+        .props('actionTypes')
+        .map(a => a.key)
+    ).toEqual(['send_message']);
+  });
+
+  it('offers start and end without the delayed automation feature', () => {
+    featureState.enabled.delete('delayed_automations');
+    const wrapper = mountComponent({
+      mode: 'create',
+      automation: buildAutomation(),
+    });
+    const events = wrapper
+      .findComponent(AutomationInstantTrigger)
+      .props('events')
+      .map(event => event.key);
+
+    expect(events).toContain('agenda_booking_created');
+    expect(events).toContain('agenda_booking_start');
+    expect(events).toContain('agenda_booking_end');
+    expect(events).not.toContain('agenda_booking_follow_up');
+    expect(events).not.toContain('agenda_booking_reminder');
   });
 
   it('opens a rule whose conditions hold reactive dropdown options', async () => {

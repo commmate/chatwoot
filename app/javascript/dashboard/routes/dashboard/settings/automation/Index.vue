@@ -27,6 +27,7 @@ import Button from 'dashboard/components-next/button/Button.vue';
 import TabBar from 'dashboard/components-next/tabbar/TabBar.vue';
 import { BaseTable } from 'dashboard/components-next/table';
 import { DEFAULT_DELAY_MINUTES } from './constants';
+import { provideBookingServices } from '../agenda/bookingFilters';
 
 const getters = useStoreGetters();
 const store = useStore();
@@ -34,7 +35,7 @@ const { t } = useI18n();
 const confirmDialog = ref(null);
 const route = useRoute();
 const router = useRouter();
-const { accountScopedRoute } = useAccount();
+const { accountScopedRoute, isCloudFeatureEnabled } = useAccount();
 
 const loading = ref({});
 const addDialogRef = ref(null);
@@ -63,6 +64,16 @@ const filteredRecords = computed(() => {
 const uiFlags = computed(() => getters['automations/getUIFlags'].value);
 const accountId = computed(() => getters.getCurrentAccountId.value);
 const accountUiFlags = useMapGetter('accounts/getUIFlags');
+const templatesEnabled = computed(() =>
+  isCloudFeatureEnabled('commmate_booking_messages')
+);
+provideBookingServices(
+  computed(() =>
+    templatesEnabled.value && isCloudFeatureEnabled('commmate_agenda')
+      ? accountId.value
+      : null
+  )
+);
 
 const isDelayedAutomationsEnabled = computed(() =>
   getters['accounts/isFeatureEnabledonAccount'].value(
@@ -422,6 +433,15 @@ usePageCommands(() => [
           </span>
         </template>
         <template #actions>
+          <Button
+            v-if="templatesEnabled"
+            slate
+            faded
+            sm
+            icon="i-lucide-layout-template"
+            :label="$t('AGENDA.LOCAL_TITLE')"
+            @click="router.push(accountScopedRoute('local_booking_templates'))"
+          />
           <Button
             :label="$t('AUTOMATION.HEADER_BTN_TXT')"
             size="sm"

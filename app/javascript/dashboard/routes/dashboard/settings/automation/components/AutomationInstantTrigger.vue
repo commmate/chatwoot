@@ -4,6 +4,7 @@ import ConditionRow from 'dashboard/components-next/filter/ConditionRow.vue';
 import NextButton from 'dashboard/components-next/button/Button.vue';
 
 const props = defineProps({
+  conjunctive: { type: Boolean, default: false },
   events: {
     type: Array,
     required: true,
@@ -53,6 +54,25 @@ const selectedEvent = computed({
   },
 });
 
+// In a conjunctive filter set the first condition is required and each
+// additional attribute may be selected once.
+function optionsFor(index) {
+  if (!props.conjunctive) return props.filterTypes;
+  if (!index) return props.filterTypes.slice(0, 1);
+  return props.filterTypes
+    .slice(1)
+    .filter(
+      item =>
+        !conditions.value.some(
+          (row, i) => i !== index && row.attribute_key === item.attributeKey
+        )
+    );
+}
+
+function resetSubscription() {
+  conditions.value[0].values = {};
+}
+
 const validate = () => {
   if (!conditionsRef.value) return true;
   return conditionsRef.value.every(condition => condition.validate());
@@ -97,15 +117,21 @@ defineExpose({ validate, resetValidation });
         "
       >
         <template v-for="(condition, i) in conditions" :key="i">
+          <li
+            v-if="conjunctive && i"
+            class="text-xs font-medium text-n-slate-11"
+          >
+            {{ $t('FILTER.QUERY_DROPDOWN_LABELS.AND') }}
+          </li>
           <ConditionRow
-            v-if="i === 0"
+            v-if="i === 0 || conjunctive"
             ref="conditionsRef"
             v-model:attribute-key="conditions[i].attribute_key"
             v-model:filter-operator="conditions[i].filter_operator"
             v-model:values="conditions[i].values"
-            :filter-types="filterTypes"
+            :filter-types="optionsFor(i)"
             :show-query-operator="false"
-            @remove="removeFilter(i)"
+            @remove="conjunctive && !i ? resetSubscription() : removeFilter(i)"
           />
           <ConditionRow
             v-else
@@ -119,7 +145,7 @@ defineExpose({ validate, resetValidation });
             @remove="removeFilter(i)"
           />
         </template>
-        <div>
+        <div v-if="!conjunctive || conditions.length < filterTypes.length">
           <NextButton
             icon="i-lucide-plus"
             blue
@@ -130,6 +156,7 @@ defineExpose({ validate, resetValidation });
           />
         </div>
       </ul>
+      <slot name="help" />
     </section>
   </div>
 </template>

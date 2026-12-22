@@ -1,0 +1,15 @@
+<!DOCTYPE html>
+<html lang="<%= @language %>">
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <meta name="robots" content="noindex">
+    <meta name="referrer" content="no-referrer">
+    <title><%= @details&.dig(:name) || t('agenda.title') %></title>
+    <%= vite_client_tag %>
+    <%= vite_javascript_tag 'booking' %>
+  </head>
+  <body>
+    <div id="app" data-calendar="<%= @details.to_json %>"></div>
+  </body>
+</html>

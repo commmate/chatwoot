@@ -195,6 +195,11 @@
     "NONE_OPTION": "None",
     "LAST_RESPONDING_AGENT": "Last Responding Agent",
     "EVENTS": {
+      "AGENDA_BOOKING_CREATED": "Booking created",
+      "AGENDA_BOOKING_REMINDER": "Before booking starts",
+      "AGENDA_BOOKING_START": "Booking starts",
+      "AGENDA_BOOKING_END": "Booking ends",
+      "AGENDA_BOOKING_FOLLOW_UP": "After a booking ends",
       "CONVERSATION_CREATED": "Conversation Created",
       "CONVERSATION_UPDATED": "Conversation Updated",
       "MESSAGE_CREATED": "Message Created",

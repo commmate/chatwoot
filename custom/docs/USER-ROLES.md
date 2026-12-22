@@ -2,7 +2,7 @@
 
 Complete guide for managing user roles and permissions in CommMate.
 
-**Last Updated**: January 17, 2026  
+**Last Updated**: December 16, 2026
 **Version**: CommMate v4.9.2+
 
 ---
@@ -49,6 +49,7 @@ All agents can see conversations **assigned to them** by default. Additional per
 | `report_manage` | Access analytics and reports |
 | `knowledge_base_manage` | Manage help center articles |
 | `campaign_manage` | Manage marketing campaigns |
+| `agenda_manage` | Use [Agenda](AGENDA.md) and receive assigned appointments. With Manage Agenda, review public stay requests. |
 | `templates_manage` | Manage WhatsApp message templates |
 
 ### Settings Permissions
@@ -56,17 +57,20 @@ All agents can see conversations **assigned to them** by default. Additional per
 | Permission | Description |
 |------------|-------------|
 | `settings_account_manage` | General account settings |
-| `settings_agents_manage` | Manage agents |
+| `settings_agents_manage` | Manage agents, assign services in Agenda services and set their schedules in Agent availability. |
+| `settings_agenda_manage` | Manage the Agenda catalog, pricing, business hours, rental calendar imports, stay messages, coupons and public booking page. Enable calendar sync for your own assigned appointments. |
 | `settings_teams_manage` | Manage teams |
 | `settings_inboxes_manage` | Manage inboxes |
 | `settings_labels_manage` | Manage labels |
 | `settings_custom_attributes_manage` | Manage custom attributes |
-| `settings_automation_manage` | Manage automation rules |
+| `settings_automation_manage` | Manage automation rules, including booking messages. |
 | `settings_agent_bots_manage` | Manage agent bots |
 | `settings_integrations_manage` | Manage integrations |
 | `settings_macros_manage` | Manage macros |
 
 ---
+
+The three grants for calendar use, Agenda configuration and agent management are independent. Administrators inherit all three. Only Manage Agents can change service assignments and read or edit individual shifts. Delegated managers cannot change their own permission grants or elevate base roles.
 
 ## Assigning Permissions
 
@@ -113,10 +117,12 @@ AVAILABLE_PERMISSIONS = %w[
   report_manage
   knowledge_base_manage
   campaign_manage
+  agenda_manage
   templates_manage
   settings_macros_manage
   settings_account_manage
   settings_agents_manage
+  settings_agenda_manage
   settings_teams_manage
   settings_inboxes_manage
   settings_labels_manage
@@ -504,10 +510,12 @@ AVAILABLE_PERMISSIONS = %w[
   report_manage
   knowledge_base_manage
   campaign_manage
+  agenda_manage
   templates_manage
   settings_macros_manage
   settings_account_manage
   settings_agents_manage
+  settings_agenda_manage
   settings_teams_manage
   settings_inboxes_manage
   settings_labels_manage

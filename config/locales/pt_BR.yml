@@ -17,6 +17,10 @@
 #To learn more, please read the Rails Internationalization guide
 #available at https://guides.rubyonrails.org/i18n.html.
 pt_BR:
+  agenda:
+    stay_receipt: "Recebemos sua solicitação de hospedagem. Estamos verificando a disponibilidade e responderemos assim que possível."
+    stay_confirmation: "Sua hospedagem está confirmada. Agradecemos pela reserva!"
+    title: Agenda
   instagram:
     no_accounts: 'Nenhuma conta do Instagram foi compartilhada. Conecte-se novamente e selecione uma conta profissional do Instagram.'
     connection_expired: 'Esta conexão com o Instagram expirou. Por favor, inicie o processo novamente.'

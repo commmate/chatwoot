@@ -2,7 +2,7 @@
 
 **Purpose:** Complete list of all Chatwoot files modified by CommMate  
 **Goal:** Quick reference for merge conflict resolution during upgrades  
-**Last Updated:** January 14, 2026
+**Last Updated:** December 16, 2026
 
 ---
 
@@ -21,6 +21,24 @@ CommMate maintains minimal modifications to Chatwoot core, focusing on:
 - Contact Preferences Feature (public subscription management)
 
 ---
+
+## CommMate Agenda
+
+[Agenda](AGENDA.md) keeps scheduling in dedicated Rails and Vue files. When merging upstream, preserve these shared changes.
+
+- `config/routes.rb` draws the separate Agenda routes. Keep the anonymous booking page ahead of dashboard fallback routes.
+- Keep agent shifts and service assignments under Manage Agents in the full agent editor. Business hours and rental date imports require Manage Agenda. Stay reviews require both grants. Retain the final transactional message authorization and one-time claim in the WhatsApp send service.
+- The dashboard sidebar, dashboard routes, settings routes and agent routes register separate permission checks for Agenda, Settings → Agenda and agent service assignments.
+- `app/models/account_user.rb` and the dashboard permission constants add Use Agenda and Manage Agenda. Agent settings use the existing Manage Agents grant. `app/controllers/api/v1/accounts/agents_controller.rb` blocks self-granting and delegated role elevation.
+- `app/models/automation_rule.rb`, `app/services/automation_rules/action_service.rb` and the automation editor add appointment triggers, reminder timing, origin and service filters and reuse the existing Send message action. Keep the native Event, Conditions and Actions controls and the minute sweep in `config/schedule.yml`. Booking timing and delivery checks live in dedicated Agenda classes.
+- `app/jobs/webhook_job.rb` and `app/services/whatsapp/send_on_whatsapp_service.rb` delegate private link rendering at the verified recipient boundary. Never expand the placeholder into a stored message, editor preview, account webhook or job arguments.
+- `app/models/account_user.rb` invalidates personal sync on permission loss. Keep the Settings → Calendar sync route under Manage Agenda and the five-minute Google worker in `config/schedule.yml`. Suppress access-log query strings for private calendar reads.
+- Agent list edits and single invites open the tabbed agent settings page. The previous agent services route redirects to the corresponding tab. Preserve per-tab updates in the agent controller and the Manage Agents boundary.
+- Keep the hourly inbound-only `agenda_property_import` task and filter `source_url` parameters. Encrypted per-unit calendars store only unavailable dates. Host approval remains manual.
+- English and Brazilian Portuguese locales supply Agenda, booking, agent and automation copy. `config/initializers/filter_parameter_logging.rb` filters guest details, tokens, coupon and CAPTCHA fields.
+- `db/schema.rb` includes eleven Agenda tables across thirteen migrations. Preserve the calendar, service, assignment, shift, event, coupon, booking link, delivery, stay notice, property calendar and personal subscription tables, their foreign keys and the unique booking request, slug and delivery indexes.
+- Stay inventory references a service independently of the agent who recorded the reservation. Preserve the listing and staff references, check constraints and range index. The guest, staff and private management pages share the same stay date picker. Preserve the booking quote with its original party size and nightly terms. Legacy stays without capacity remain unavailable for new bookings until configured.
+- In CommMate's `app/controllers/api/v1/accounts/evolution_inboxes_controller.rb`, development worktrees can set `EVOLUTION_LOCAL_CALLBACK_URL` for a container-reachable Rails URL. That mode disables initial contact and history imports. Other environments keep the normal integration settings.
 
 ## 📁 Modified Files by Category
 

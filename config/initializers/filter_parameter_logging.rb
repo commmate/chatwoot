@@ -2,6 +2,7 @@
 
 # Configure sensitive parameters which will be filtered from the log file.
 Rails.application.config.filter_parameters += [
+  :authorization_code, :source_url, :feed_nonce, :management_nonce, :guest_name, :guest_phone, :guest_email, :h_captcha_client_response, :coupon,
   :password, :secret, :_key, :auth, :crypt, :salt, :certificate, :otp, :access, :private, :protected, :ssn,
   :install_url, :otp_secret, :otp_code, :backup_code, :mfa_token, :otp_backup_codes
 ]

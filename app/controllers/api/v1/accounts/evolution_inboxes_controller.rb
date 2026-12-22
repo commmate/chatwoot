@@ -305,26 +305,28 @@ class Api::V1::Accounts::EvolutionInboxesController < Api::V1::Accounts::BaseCon
       reopen_conversation: true,
       conversation_pending: false,
       merge_brazil_contacts: true,
-      import_contacts: true,
-      import_messages: true,
-      days_limit_import_messages: 3
+      import_contacts: !local_pairing?,
+      import_messages: !local_pairing?,
+      days_limit_import_messages: local_pairing? ? 0 : 3
     }
+  end
+
+  # A local container needs a route back to this worktree, not the default Rails port.
+  def local_pairing?
+    Rails.env.development? && ENV['EVOLUTION_LOCAL_CALLBACK_URL'].present?
   end
 
   # Returns a Chatwoot URL reachable by Evolution API
   def chatwoot_reachable_url
-    if Rails.env.development?
-      frontend_url = ENV.fetch('FRONTEND_URL', nil)
-      if frontend_url&.include?('localhost') || frontend_url&.include?('127.0.0.1')
-        host_ip = `ipconfig getifaddr en0 2>/dev/null`.strip
-        host_ip = '192.168.0.22' if host_ip.blank?
-        "http://#{host_ip}:3000"
-      else
-        frontend_url
-      end
-    else
-      ENV.fetch('FRONTEND_URL', nil) || Rails.application.routes.url_helpers.root_url
-    end
+    return ENV.fetch('EVOLUTION_LOCAL_CALLBACK_URL') if local_pairing?
+
+    frontend_url = ENV.fetch('FRONTEND_URL', nil)
+    return frontend_url || Rails.application.routes.url_helpers.root_url unless Rails.env.development?
+    return frontend_url unless frontend_url&.match?(/localhost|127\.0\.0\.1/)
+
+    host_ip = `ipconfig getifaddr en0 2>/dev/null`.strip
+    host_ip = '192.168.0.22' if host_ip.blank?
+    "http://#{host_ip}:3000"
   end
 
   def current_user_access_token

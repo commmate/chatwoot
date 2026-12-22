@@ -2,11 +2,12 @@ class Api::V1::Accounts::AutomationRulesController < Api::V1::Accounts::BaseCont
   include AttachmentConcern
 
   before_action :check_authorization
-  before_action :fetch_automation_rule, only: [:show, :update, :destroy, :clone]
+  before_action :fetch_automation_rule, only: [:show, :update, :destroy]
+  before_action :check_booking_access, only: [:create, :update]
   before_action :ensure_execution_delay_allowed, only: [:create, :update]
 
   def index
-    @automation_rules = Current.account.automation_rules
+    @automation_rules = available_rules
   end
 
   def show; end
@@ -47,7 +48,7 @@ class Api::V1::Accounts::AutomationRulesController < Api::V1::Accounts::BaseCont
   end
 
   def clone
-    automation_rule = Current.account.automation_rules.find_by(id: params[:automation_rule_id])
+    automation_rule = available_rules.find(params[:automation_rule_id])
     # Dropping the delay here would clone a paused wait into a rule that fires instantly on the
     # next matching event, so refuse rather than rewrite what the rule means.
     return render_delayed_automations_error if automation_rule.execution_delay.present? && !delayed_automations_enabled?
@@ -57,6 +58,19 @@ class Api::V1::Accounts::AutomationRulesController < Api::V1::Accounts::BaseCont
   end
 
   private
+
+  def available_rules
+    rules = Current.account.automation_rules
+    return rules if ::Agenda.messaging?(Current.account)
+
+    rules.where.not(event_name: ::Agenda::RuleValidator::EVENTS)
+  end
+
+  def check_booking_access
+    return unless ::Agenda::RuleValidator::EVENTS.include?(params[:event_name])
+
+    head :not_found unless ::Agenda.messaging?(Current.account)
+  end
 
   def automation_rules_permit
     permitted_attributes = [:name, :description, :event_name, :active]
@@ -85,7 +99,7 @@ class Api::V1::Accounts::AutomationRulesController < Api::V1::Accounts::BaseCont
   end
 
   def fetch_automation_rule
-    @automation_rule = Current.account.automation_rules.find_by(id: params[:id])
+    @automation_rule = available_rules.find(params[:id])
   end
 end
 

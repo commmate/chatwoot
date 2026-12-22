@@ -30,6 +30,10 @@
 # available at https://guides.rubyonrails.org/i18n.html.
 
 en:
+  agenda:
+    stay_receipt: "We received your stay request. We’re checking availability and will reply as soon as possible."
+    stay_confirmation: "Your stay is confirmed. Thank you for booking with us!"
+    title: 'Agenda'
   instagram:
     no_accounts: 'No Instagram accounts were shared. Connect again and select an Instagram professional account.'
     connection_expired: 'This Instagram connection has expired. Please start again.'

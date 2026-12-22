@@ -16,6 +16,15 @@ export default {
           },
         },
         {
+          path: 'local-templates',
+          name: 'local_booking_templates',
+          component: () => import('../agenda/LocalTemplates.vue'),
+          meta: {
+            featureFlag: FEATURE_FLAGS.BOOKING_MESSAGES,
+            permissions: ['administrator', 'settings_automation_manage'],
+          },
+        },
+        {
           path: 'list',
           name: 'automation_list',
           component: Automation,

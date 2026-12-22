@@ -1,4 +1,5 @@
 <script setup>
+import { useAdmin } from 'dashboard/composables/useAdmin';
 import { ref, computed } from 'vue';
 import { useStore, useMapGetter } from 'dashboard/composables/store';
 import { useI18n } from 'vue-i18n';
@@ -6,19 +7,16 @@ import { useAlert } from 'dashboard/composables';
 import { useVuelidate } from '@vuelidate/core';
 import { required, email } from '@vuelidate/validators';
 import Button from 'dashboard/components-next/button/Button.vue';
-import { AVAILABLE_PERMISSIONS } from 'dashboard/constants/permissions';
 
 const emit = defineEmits(['close', 'agentCreated']);
 
 const store = useStore();
 const { t } = useI18n();
+const { isAdmin } = useAdmin();
 
 const agentName = ref('');
 const agentEmail = ref('');
 const selectedRoleId = ref('agent');
-// CommMate: Per-user permissions (replaces custom roles)
-const selectedPermissions = ref([]);
-
 const rules = {
   agentName: { required },
   agentEmail: { required, email },
@@ -32,9 +30,6 @@ const v$ = useVuelidate(rules, {
 });
 
 const uiFlags = useMapGetter('agents/getUIFlags');
-
-// CommMate: Available permissions for per-user assignment
-const availablePermissions = computed(() => AVAILABLE_PERMISSIONS);
 
 const roles = computed(() => {
   return [
@@ -58,9 +53,6 @@ const selectedRole = computed(() =>
   )
 );
 
-// CommMate: Show permissions only for non-admin users
-const showPermissions = computed(() => selectedRoleId.value === 'agent');
-
 const addAgent = async () => {
   v$.value.$touch();
   if (v$.value.$invalid) return;
@@ -70,9 +62,6 @@ const addAgent = async () => {
       name: agentName.value,
       email: agentEmail.value,
       role: selectedRole.value.name,
-      // CommMate: Include per-user permissions for agents
-      access_permissions:
-        selectedRoleId.value === 'agent' ? selectedPermissions.value : [],
     };
 
     const createdAgent = await store.dispatch('agents/create', payload);
@@ -126,7 +115,11 @@ const addAgent = async () => {
       <div class="w-full">
         <label :class="{ error: v$.selectedRoleId.$error }">
           {{ $t('AGENT_MGMT.ADD.FORM.AGENT_TYPE.LABEL') }}
-          <select v-model="selectedRoleId" @change="v$.selectedRoleId.$touch">
+          <select
+            v-model="selectedRoleId"
+            :disabled="!isAdmin"
+            @change="v$.selectedRoleId.$touch"
+          >
             <option v-for="role in roles" :key="role.id" :value="role.id">
               {{ role.label }}
             </option>
@@ -147,33 +140,6 @@ const addAgent = async () => {
             @input="v$.agentEmail.$touch"
           />
         </label>
-      </div>
-
-      <!-- CommMate: Per-user permissions section -->
-      <div v-if="showPermissions" class="w-full mt-4">
-        <label class="block mb-2 font-medium">
-          {{ $t('AGENT_MGMT.ADD.FORM.PERMISSIONS.LABEL') }}
-        </label>
-        <p class="mb-2 text-sm text-n-slate-11">
-          {{ $t('AGENT_MGMT.ADD.FORM.PERMISSIONS.DESC') }}
-        </p>
-        <div class="grid grid-cols-2 gap-2 max-h-64 overflow-y-auto p-1">
-          <label
-            v-for="permission in availablePermissions"
-            :key="permission"
-            class="flex items-center gap-2 p-2 border rounded cursor-pointer border-n-weak hover:bg-n-alpha-1"
-          >
-            <input
-              v-model="selectedPermissions"
-              type="checkbox"
-              :value="permission"
-              class="w-4 h-4 flex-shrink-0"
-            />
-            <span class="text-sm">
-              {{ $t(`AGENT_MGMT.PERMISSIONS.${permission.toUpperCase()}`) }}
-            </span>
-          </label>
-        </div>
       </div>
 
       <div class="flex flex-row justify-end w-full gap-2 px-0 py-2">

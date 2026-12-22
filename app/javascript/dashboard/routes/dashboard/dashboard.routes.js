@@ -1,3 +1,4 @@
+import agenda from './agenda/route';
 import settings from './settings/settings.routes';
 import conversation from './conversation/conversation.routes';
 import { routes as searchRoutes } from '../../modules/search/search.routes';
@@ -35,6 +36,7 @@ export default {
         ...conversation.routes,
         ...settings.routes,
         ...callRoutes,
+        agenda,
         ...contactRoutes,
         ...companyRoutes,
         ...searchRoutes,

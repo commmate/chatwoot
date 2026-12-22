@@ -1,5 +1,9 @@
 # CommMate Image Release Process
 
+## Agenda pilot · v4.20.3.1
+
+This patch uses the Chatwoot 4.20.3 base. Build web and worker from the same revision and verify both architectures. Rehearse all 14 Agenda migrations with the previous image before upgrading. Back up the database, keep the prior image available, and verify both account switches remain off before enabling any pilot. See [Agenda](AGENDA.md) for publication and notification controls. The older examples below retain the version they describe.
+
 **Purpose**: Build and publish CommMate Docker images from release branches  
 **Tools**: Podman (local), Docker Hub (registry)  
 **Last Updated**: December 2026

@@ -78,7 +78,7 @@ const hasActionErrors = computed(() =>
         @reset-action="resetAction(i)"
         @remove-action="removeAction(i)"
       />
-      <div class="pt-2">
+      <div v-if="actionTypes.length > 1" class="pt-2">
         <NextButton
           icon="i-lucide-plus"
           blue

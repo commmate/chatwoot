@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[8.0].define(version: 2026_11_25_100456) do
+ActiveRecord::Schema[8.0].define(version: 2026_12_22_090000) do
   # These extensions should be enabled to support this database
   enable_extension "pg_catalog.plpgsql"
   enable_extension "pg_stat_statements"
@@ -117,6 +117,206 @@ ActiveRecord::Schema[8.0].define(version: 2026_11_25_100456) do
     t.bigint "blob_id", null: false
     t.string "variation_digest", null: false
     t.index ["blob_id", "variation_digest"], name: "index_active_storage_variant_records_uniqueness", unique: true
+  end
+
+  create_table "agenda_assignments", force: :cascade do |t|
+    t.bigint "service_id", null: false
+    t.bigint "account_user_id", null: false
+    t.datetime "created_at", null: false
+    t.datetime "updated_at", null: false
+    t.index ["account_user_id"], name: "index_agenda_assignments_on_account_user_id"
+    t.index ["service_id", "account_user_id"], name: "index_agenda_assignments_on_service_id_and_account_user_id", unique: true
+  end
+
+  create_table "agenda_booking_links", force: :cascade do |t|
+    t.bigint "calendar_id", null: false
+    t.string "slug", null: false
+    t.boolean "current", default: true, null: false
+    t.datetime "created_at", null: false
+    t.datetime "updated_at", null: false
+    t.index ["calendar_id"], name: "index_agenda_booking_links_on_calendar_id"
+    t.index ["calendar_id"], name: "one_current_agenda_booking_link", unique: true, where: "current"
+    t.index ["slug"], name: "index_agenda_booking_links_on_slug", unique: true
+  end
+
+  create_table "agenda_calendars", force: :cascade do |t|
+    t.bigint "account_id", null: false
+    t.uuid "public_id", default: -> { "gen_random_uuid()" }, null: false
+    t.boolean "published", default: false, null: false
+    t.string "time_zone"
+    t.datetime "created_at", null: false
+    t.datetime "updated_at", null: false
+    t.jsonb "stay_messaging", default: {}, null: false
+    t.jsonb "business_hours"
+    t.index ["account_id"], name: "index_agenda_calendars_on_account_id", unique: true
+    t.index ["public_id"], name: "index_agenda_calendars_on_public_id", unique: true
+  end
+
+  create_table "agenda_coupons", force: :cascade do |t|
+    t.bigint "calendar_id", null: false
+    t.string "code", null: false
+    t.integer "percentage", null: false
+    t.integer "usage_limit", null: false
+    t.integer "uses", default: 0, null: false
+    t.boolean "active", default: true, null: false
+    t.datetime "created_at", null: false
+    t.datetime "updated_at", null: false
+    t.index ["calendar_id", "code"], name: "index_agenda_coupons_on_calendar_id_and_code", unique: true
+    t.index ["calendar_id"], name: "index_agenda_coupons_on_calendar_id"
+    t.check_constraint "percentage >= 1 AND percentage <= 100 AND uses >= 0 AND uses <= usage_limit AND usage_limit > 0", name: "agenda_coupon_limits"
+  end
+
+  create_table "agenda_deliveries", force: :cascade do |t|
+    t.bigint "event_id", null: false
+    t.bigint "automation_rule_id", null: false
+    t.bigint "message_id"
+    t.datetime "due_at", null: false
+    t.string "skip_reason"
+    t.datetime "created_at", null: false
+    t.datetime "updated_at", null: false
+    t.string "management_nonce"
+    t.string "recipient_digest"
+    t.index ["automation_rule_id"], name: "index_agenda_deliveries_on_automation_rule_id"
+    t.index ["event_id", "automation_rule_id"], name: "index_agenda_deliveries_on_event_id_and_automation_rule_id", unique: true
+    t.index ["management_nonce"], name: "index_agenda_deliveries_on_management_nonce", unique: true, where: "(management_nonce IS NOT NULL)"
+    t.index ["message_id"], name: "index_agenda_deliveries_on_message_id"
+  end
+
+  create_table "agenda_events", force: :cascade do |t|
+    t.bigint "calendar_id", null: false
+    t.bigint "account_user_id"
+    t.bigint "contact_id"
+    t.string "kind", null: false
+    t.string "title", null: false
+    t.string "location"
+    t.datetime "starts_at", null: false
+    t.datetime "ends_at", null: false
+    t.jsonb "quote"
+    t.uuid "request_id"
+    t.string "guest_name"
+    t.string "guest_email"
+    t.string "guest_phone"
+    t.datetime "created_at", null: false
+    t.datetime "updated_at", null: false
+    t.bigint "conversation_id"
+    t.bigint "linked_by_id"
+    t.string "destination_digest"
+    t.datetime "linked_at"
+    t.bigint "stay_service_id"
+    t.bigint "reserved_by_id"
+    t.bigint "original_event_id"
+    t.datetime "confirmed_at"
+    t.datetime "whatsapp_consent_at"
+    t.string "stay_recipient_digest"
+    t.datetime "completed_at"
+    t.datetime "review_sent_at"
+    t.index ["account_user_id"], name: "index_agenda_events_on_account_user_id"
+    t.index ["calendar_id", "ends_at"], name: "index_agenda_events_on_calendar_id_and_ends_at"
+    t.index ["calendar_id", "request_id"], name: "index_agenda_events_on_calendar_id_and_request_id", unique: true
+    t.index ["calendar_id", "starts_at", "ends_at"], name: "index_agenda_events_on_calendar_id_and_starts_at_and_ends_at"
+    t.index ["contact_id"], name: "index_agenda_events_on_contact_id"
+    t.index ["conversation_id"], name: "index_agenda_events_on_conversation_id"
+    t.index ["linked_by_id"], name: "index_agenda_events_on_linked_by_id"
+    t.index ["original_event_id"], name: "index_agenda_events_on_original_event_id", unique: true
+    t.index ["reserved_by_id"], name: "index_agenda_events_on_reserved_by_id"
+    t.index ["stay_service_id", "starts_at", "ends_at"], name: "idx_on_stay_service_id_starts_at_ends_at_903f80ae40", where: "(stay_service_id IS NOT NULL)"
+    t.check_constraint "ends_at > starts_at", name: "positive_agenda_interval"
+    t.check_constraint "stay_service_id IS NULL OR account_user_id IS NULL", name: "agenda_stay_inventory"
+  end
+
+  create_table "agenda_message_templates", force: :cascade do |t|
+    t.bigint "account_id", null: false
+    t.string "name", null: false
+    t.string "purpose", null: false
+    t.text "body", null: false
+    t.text "review_url"
+    t.bigint "label_id"
+    t.integer "lock_version", default: 0, null: false
+    t.datetime "created_at", null: false
+    t.datetime "updated_at", null: false
+    t.index "account_id, lower((name)::text)", name: "unique_agenda_template_name", unique: true
+    t.index ["account_id"], name: "index_agenda_message_templates_on_account_id"
+    t.index ["label_id"], name: "index_agenda_message_templates_on_label_id"
+  end
+
+  create_table "agenda_property_calendars", force: :cascade do |t|
+    t.bigint "service_id", null: false
+    t.string "provider", null: false
+    t.text "source_url"
+    t.boolean "sample", default: false, null: false
+    t.jsonb "nights", default: [], null: false
+    t.datetime "last_success_at"
+    t.datetime "requested_at"
+    t.datetime "started_at"
+    t.string "refresh_id"
+    t.string "failure"
+    t.datetime "created_at", null: false
+    t.datetime "updated_at", null: false
+    t.index ["service_id", "provider"], name: "index_agenda_property_calendars_on_service_id_and_provider", unique: true
+  end
+
+  create_table "agenda_services", force: :cascade do |t|
+    t.bigint "calendar_id", null: false
+    t.string "name", null: false
+    t.integer "duration"
+    t.integer "price_cents"
+    t.datetime "created_at", null: false
+    t.datetime "updated_at", null: false
+    t.boolean "stay", default: false, null: false
+    t.string "check_in"
+    t.string "check_out"
+    t.boolean "active", default: true, null: false
+    t.integer "max_guests"
+    t.string "pricing_mode", default: "flat", null: false
+    t.integer "included_guests"
+    t.integer "extra_guest_cents"
+    t.jsonb "guest_rates", default: [], null: false
+    t.index ["calendar_id", "name"], name: "index_agenda_services_on_calendar_id_and_name", unique: true
+    t.index ["calendar_id"], name: "index_agenda_services_on_calendar_id"
+    t.check_constraint "max_guests IS NULL OR stay AND max_guests > 0", name: "agenda_stay_capacity"
+    t.check_constraint "price_cents >= 0", name: "agenda_nonnegative_price"
+    t.check_constraint "stay AND check_in IS NOT NULL AND check_out IS NOT NULL AND duration IS NULL OR NOT stay AND check_in IS NULL AND check_out IS NULL AND duration IS NOT NULL", name: "agenda_service_schedule"
+  end
+
+  create_table "agenda_shifts", force: :cascade do |t|
+    t.bigint "account_user_id", null: false
+    t.integer "weekday", null: false
+    t.string "opens_at", null: false
+    t.string "closes_at", null: false
+    t.datetime "created_at", null: false
+    t.datetime "updated_at", null: false
+    t.index ["account_user_id", "weekday", "opens_at"], name: "idx_on_account_user_id_weekday_opens_at_91c0de44ac", unique: true
+  end
+
+  create_table "agenda_stay_notices", force: :cascade do |t|
+    t.bigint "calendar_id", null: false
+    t.bigint "event_id"
+    t.bigint "message_id"
+    t.uuid "request_id", null: false
+    t.string "stage", null: false
+    t.string "skip_reason"
+    t.datetime "claimed_at"
+    t.string "payload_digest"
+    t.datetime "created_at", null: false
+    t.datetime "updated_at", null: false
+    t.index ["calendar_id", "request_id", "stage"], name: "idx_on_calendar_id_request_id_stage_2298db14cc", unique: true
+    t.index ["calendar_id"], name: "index_agenda_stay_notices_on_calendar_id"
+    t.index ["event_id"], name: "index_agenda_stay_notices_on_event_id"
+    t.index ["message_id"], name: "index_agenda_stay_notices_on_message_id", unique: true
+  end
+
+  create_table "agenda_subscriptions", force: :cascade do |t|
+    t.bigint "account_user_id", null: false
+    t.string "feed_nonce"
+    t.text "google_refresh_token"
+    t.string "google_calendar"
+    t.jsonb "google_events", default: {}, null: false
+    t.datetime "google_synced_at"
+    t.boolean "google_error", default: false, null: false
+    t.datetime "created_at", null: false
+    t.datetime "updated_at", null: false
+    t.index ["account_user_id"], name: "index_agenda_subscriptions_on_account_user_id", unique: true
+    t.index ["feed_nonce"], name: "index_agenda_subscriptions_on_feed_nonce", unique: true
   end
 
   create_table "agent_bot_inboxes", force: :cascade do |t|
@@ -1965,6 +2165,31 @@ ActiveRecord::Schema[8.0].define(version: 2026_11_25_100456) do
 
   add_foreign_key "active_storage_attachments", "active_storage_blobs", column: "blob_id"
   add_foreign_key "active_storage_variant_records", "active_storage_blobs", column: "blob_id"
+  add_foreign_key "agenda_assignments", "account_users", on_delete: :cascade
+  add_foreign_key "agenda_assignments", "agenda_services", column: "service_id", on_delete: :cascade
+  add_foreign_key "agenda_booking_links", "agenda_calendars", column: "calendar_id", on_delete: :cascade
+  add_foreign_key "agenda_calendars", "accounts", on_delete: :cascade
+  add_foreign_key "agenda_coupons", "agenda_calendars", column: "calendar_id", on_delete: :cascade
+  add_foreign_key "agenda_deliveries", "agenda_events", column: "event_id", on_delete: :cascade
+  add_foreign_key "agenda_deliveries", "automation_rules", on_delete: :cascade
+  add_foreign_key "agenda_deliveries", "messages", on_delete: :nullify
+  add_foreign_key "agenda_events", "account_users", column: "linked_by_id", on_delete: :nullify
+  add_foreign_key "agenda_events", "account_users", column: "reserved_by_id", on_delete: :nullify
+  add_foreign_key "agenda_events", "account_users", on_delete: :nullify
+  add_foreign_key "agenda_events", "agenda_calendars", column: "calendar_id", on_delete: :cascade
+  add_foreign_key "agenda_events", "agenda_events", column: "original_event_id", on_delete: :cascade
+  add_foreign_key "agenda_events", "agenda_services", column: "stay_service_id", on_delete: :nullify
+  add_foreign_key "agenda_events", "contacts", on_delete: :nullify
+  add_foreign_key "agenda_events", "conversations", on_delete: :nullify
+  add_foreign_key "agenda_message_templates", "accounts", on_delete: :cascade
+  add_foreign_key "agenda_message_templates", "labels", on_delete: :nullify
+  add_foreign_key "agenda_property_calendars", "agenda_services", column: "service_id", on_delete: :cascade
+  add_foreign_key "agenda_services", "agenda_calendars", column: "calendar_id", on_delete: :cascade
+  add_foreign_key "agenda_shifts", "account_users", on_delete: :cascade
+  add_foreign_key "agenda_stay_notices", "agenda_calendars", column: "calendar_id", on_delete: :cascade
+  add_foreign_key "agenda_stay_notices", "agenda_events", column: "event_id", on_delete: :nullify
+  add_foreign_key "agenda_stay_notices", "messages", on_delete: :nullify
+  add_foreign_key "agenda_subscriptions", "account_users", on_delete: :cascade
   add_foreign_key "campaign_delivery_reports", "campaigns"
   add_foreign_key "campaign_message_mappings", "campaign_delivery_reports"
   add_foreign_key "campaign_message_mappings", "contacts"

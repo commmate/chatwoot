@@ -1,5 +1,14 @@
 {
   "AGENT_MGMT": {
+    "SETTINGS": {
+      "GENERAL": "General",
+      "OPEN": "Settings for {name}",
+      "SAVE": "Save changes",
+      "ADMIN": "Administrators have full account access.",
+      "SELF": "You can update your own profile in Profile settings. Your role and permissions cannot be changed here.",
+      "UNAVAILABLE": "This agent is unavailable or you do not have access.",
+      "BACK": "Back to agents"
+    },
     "HEADER": "Agents",
     "HEADER_BTN_TXT": "Add Agent",
     "LOADING": "Fetching Agent List",
@@ -140,6 +149,8 @@
       "REPORT_MANAGE": "Access reports and analytics",
       "KNOWLEDGE_BASE_MANAGE": "Manage help center",
       "CAMPAIGN_MANAGE": "Manage campaigns",
+      "AGENDA_MANAGE": "Use Agenda",
+      "SETTINGS_AGENDA_MANAGE": "Manage Agenda",
       "TEMPLATES_MANAGE": "Manage WhatsApp templates",
       "SETTINGS_MACROS_MANAGE": "Manage public macros",
       "SETTINGS_ACCOUNT_MANAGE": "Manage account settings",

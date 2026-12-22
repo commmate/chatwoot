@@ -6,6 +6,8 @@ export const FEATURE_FLAGS = {
   AUTO_RESOLVE_CONVERSATIONS: 'auto_resolve_conversations',
   AUTO_TRANSLATE: 'auto_translate',
   AUTOMATIONS: 'automations',
+  AGENDA: 'commmate_agenda',
+  BOOKING_MESSAGES: 'commmate_booking_messages',
   CAMPAIGNS: 'campaigns',
   CAMPAIGN_ANALYTICS: 'campaign_analytics',
   WHATSAPP_EMBEDDED_SIGNUP_FLOW: 'whatsapp_embedded_signup_inbox_creation',

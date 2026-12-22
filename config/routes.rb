@@ -1,4 +1,6 @@
 Rails.application.routes.draw do
+  draw :agenda # CommMate
+
   # AUTH STARTS
   mount_devise_token_auth_for 'User', at: 'auth', controllers: {
     confirmations: 'devise_overrides/confirmations',

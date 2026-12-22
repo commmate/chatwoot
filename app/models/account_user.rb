@@ -39,10 +39,12 @@ class AccountUser < ApplicationRecord
     report_manage
     knowledge_base_manage
     campaign_manage
+    agenda_manage
     templates_manage
     settings_macros_manage
     settings_account_manage
     settings_agents_manage
+    settings_agenda_manage
     settings_teams_manage
     settings_inboxes_manage
     settings_labels_manage
@@ -67,6 +69,8 @@ class AccountUser < ApplicationRecord
   accepts_nested_attributes_for :account
 
   after_create_commit :notify_creation, :create_notification_setting
+  # Revocation must invalidate previously issued links even if the grant is later restored.
+  after_update :revoke_agenda_sync, if: -> { saved_change_to_access_permissions? || saved_change_to_role? }
   after_destroy :notify_deletion, :remove_user_from_account
   after_destroy_commit :close_account_streams
   after_save :update_presence_in_redis, if: :saved_change_to_availability?
@@ -104,6 +108,10 @@ class AccountUser < ApplicationRecord
   end
 
   private
+
+  def revoke_agenda_sync
+    Agenda::Subscription.where(account_user_id: id).delete_all unless Agenda::Subscription.allowed?(self)
+  end
 
   # CommMate: Validate that access_permissions only contains known permissions
   def validate_access_permissions

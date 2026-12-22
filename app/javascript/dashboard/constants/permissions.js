@@ -9,11 +9,13 @@ export const AVAILABLE_PERMISSIONS = [
   'report_manage',
   'knowledge_base_manage',
   'campaign_manage',
+  'agenda_manage',
   'templates_manage',
   'settings_macros_manage',
   // Settings section permissions
   'settings_account_manage',
   'settings_agents_manage',
+  'settings_agenda_manage',
   'settings_teams_manage',
   'settings_inboxes_manage',
   'settings_labels_manage',

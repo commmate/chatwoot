@@ -20,6 +20,12 @@ class AutomationRules::ActionService < ActionService
     Current.reset
   end
 
+  # Agenda commits a single message and its receipt together. Allow failures to
+  # roll back the transaction instead of continuing through a list of actions.
+  def perform_message!
+    send_message(@rule.actions.first.fetch('action_params'))
+  end
+
   private
 
   def send_attachment(blob_ids)

@@ -34,6 +34,7 @@ class AutomationRule < ApplicationRecord
   has_many :pending_executions, class_name: 'AutomationRulePendingExecution', dependent: :delete_all
   has_many_attached :files
 
+  validates_with Agenda::RuleValidator
   validate :json_conditions_format
   validate :captain_conditions_feature
   validate :captain_conditions_operator
@@ -53,6 +54,8 @@ class AutomationRule < ApplicationRecord
   scope :active, -> { where(active: true) }
 
   def conditions_attributes
+    return ['labels', *Agenda::BookingFilter::KEYS] if Agenda::RuleValidator::EVENTS.include?(event_name)
+
     %w[content email country_code status message_type browser_language assignee_id team_id referer city company_name inbox_id
        mail_subject phone_number priority conversation_language labels private_note captain_condition]
   end
@@ -166,7 +169,9 @@ class AutomationRule < ApplicationRecord
   # Conversation-level episodes key on status_changed_at alone. Mutable attributes would collapse
   # distinct periods into one episode, so only status and immutable filters (inbox) are allowed.
   def execution_delay_supported_event
-    return if execution_delay.blank? || conditions.blank? || event_name == 'message_created'
+    if execution_delay.blank? || conditions.blank? || event_name == 'message_created' || Agenda::RuleValidator::TIMED_EVENTS.include?(event_name)
+      return
+    end
     return if conditions.all? { |obj| DELAYED_CONVERSATION_ATTRIBUTES.include?(obj['attribute_key']) }
 
     errors.add(:execution_delay, 'only supports status and inbox conditions for conversation-level events.')

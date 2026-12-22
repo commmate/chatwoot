@@ -1,6 +1,7 @@
 class Api::V1::Accounts::AgentsController < Api::V1::Accounts::BaseController
   before_action :fetch_agent, except: [:create, :index, :bulk_create]
   before_action :check_authorization
+  before_action :protect_own_permissions!, only: [:create, :update]
 
   def index
     @agents = agents
@@ -48,6 +49,20 @@ class Api::V1::Accounts::AgentsController < Api::V1::Accounts::BaseController
   end
 
   private
+
+  # A delegated manager cannot elevate their own permissions or create an administrator.
+  def protect_own_permissions!
+    return if Current.account_user.administrator?
+
+    member = @agent&.current_account_user || AccountUser.new
+    attributes = agent_params
+    raise Pundit::NotAuthorizedError if attributes.fetch(:role, member.role) != member.role
+
+    return unless member == Current.account_user
+
+    requested = attributes.fetch(:access_permissions, member.access_permissions)
+    raise Pundit::NotAuthorizedError if requested.sort != member.access_permissions.sort
+  end
 
   def check_authorization
     super(User)

@@ -1,5 +1,14 @@
 {
   "AGENT_MGMT": {
+    "SETTINGS": {
+      "GENERAL": "Geral",
+      "OPEN": "Configurações de {name}",
+      "SAVE": "Salvar alterações",
+      "ADMIN": "Administradores têm acesso total à conta.",
+      "SELF": "Você pode atualizar seu perfil nas configurações de perfil. Sua função e suas permissões não podem ser alteradas aqui.",
+      "UNAVAILABLE": "Este agente está indisponível ou você não tem acesso.",
+      "BACK": "Voltar para agentes"
+    },
     "HEADER": "Agentes",
     "HEADER_BTN_TXT": "Adicionar Agente",
     "LOADING": "Buscando lista de agente",
@@ -139,6 +148,8 @@
       "CONTACT_MANAGE": "Gerenciar contatos",
       "REPORT_MANAGE": "Acessar relatórios e análises",
       "KNOWLEDGE_BASE_MANAGE": "Gerenciar central de ajuda",
+      "AGENDA_MANAGE": "Usar a Agenda",
+      "SETTINGS_AGENDA_MANAGE": "Gerenciar a Agenda",
       "CAMPAIGN_MANAGE": "Gerenciar campanhas",
       "TEMPLATES_MANAGE": "Gerenciar modelos de WhatsApp",
       "SETTINGS_MACROS_MANAGE": "Gerenciar macros públicos",

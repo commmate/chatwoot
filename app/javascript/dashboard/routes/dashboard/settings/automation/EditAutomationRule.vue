@@ -3,6 +3,7 @@ import { ref, watch } from 'vue';
 import { useMapGetter } from 'dashboard/composables/store';
 import { useAutomation } from 'dashboard/composables/useAutomation';
 import { useEditableAutomation } from 'dashboard/composables/useEditableAutomation';
+import { isBookingEvent, editableBooking } from '../agenda/bookingRule';
 import AutomationRuleForm from './AutomationRuleForm.vue';
 import { AUTOMATION_ACTION_TYPES } from './constants';
 
@@ -38,19 +39,21 @@ const syncAutomationFromSelected = (source = props.selectedResponse) => {
   if (!source?.conditions) return;
 
   manifestCustomAttributes();
-  automation.value = formatAutomation(
-    source,
-    allCustomAttributes.value,
-    automationTypes,
-    AUTOMATION_ACTION_TYPES
-  );
+  automation.value = isBookingEvent(source.event_name)
+    ? editableBooking(source)
+    : formatAutomation(
+        source,
+        allCustomAttributes.value,
+        automationTypes,
+        AUTOMATION_ACTION_TYPES
+      );
 };
 
 // Format from the rule passed to open(): the prop updates a tick later, so at open() time
 // automation still holds the previously selected rule (its execution_delay hydrates the form).
 const open = rule => {
   syncAutomationFromSelected(rule);
-  formRef.value?.open(rule?.execution_delay);
+  formRef.value?.open(rule?.execution_delay, rule?.event_name);
 };
 const close = () => formRef.value?.close();
 

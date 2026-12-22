@@ -709,6 +709,19 @@ AUTOMATIONS.monitor_matched = {
   actions: structuredClone(AUTOMATIONS.conversation_updated.actions),
 };
 
+export const TIMED_BOOKING_EVENTS = [
+  'agenda_booking_reminder',
+  'agenda_booking_follow_up',
+];
+
+export const BOOKING_EVENTS = [
+  { key: 'agenda_booking_created', value: 'AGENDA_BOOKING_CREATED' },
+  { key: 'agenda_booking_reminder', value: 'AGENDA_BOOKING_REMINDER' },
+  { key: 'agenda_booking_start', value: 'AGENDA_BOOKING_START' },
+  { key: 'agenda_booking_end', value: 'AGENDA_BOOKING_END' },
+  { key: 'agenda_booking_follow_up', value: 'AGENDA_BOOKING_FOLLOW_UP' },
+];
+
 export const AUTOMATION_RULE_EVENTS = [
   {
     key: 'monitor_matched',
@@ -734,6 +747,7 @@ export const AUTOMATION_RULE_EVENTS = [
     key: 'conversation_opened',
     value: 'CONVERSATION_OPENED',
   },
+  ...BOOKING_EVENTS,
 ];
 
 export const AUTOMATION_ACTION_TYPES = [

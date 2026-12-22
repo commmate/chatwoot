@@ -6,6 +6,8 @@ class Whatsapp::SendOnWhatsappService < Base::SendOnChannelService
   end
 
   def perform_reply
+    return if message.content_attributes['agenda_stay_notice'] && !Agenda::StayNotice.claim!(message)
+
     if template_params.present?
       tag_contact_info_template_request
       return send_template_message
@@ -51,7 +53,14 @@ class Whatsapp::SendOnWhatsappService < Base::SendOnChannelService
   end
 
   def send_session_message
-    message_id = channel.send_message(message.conversation.contact_inbox.source_id, message)
+    outgoing = message
+    if message.content_attributes['automation_rule_id'] && message.content.to_s.include?(Agenda::ManagementLink::PLACEHOLDER)
+      text = Agenda::ManagementMessage.new(message).render(message.outgoing_content)
+      return unless text
+
+      outgoing = Agenda::WhatsappMessage.new(message, text)
+    end
+    message_id = channel.send_message(message.conversation.contact_inbox.source_id, outgoing)
     message.update!(source_id: message_id) if message_id.present?
   end
 

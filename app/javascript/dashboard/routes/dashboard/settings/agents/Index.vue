@@ -1,4 +1,5 @@
 <script setup>
+import { useAccount } from 'dashboard/composables/useAccount';
 import { useAlert } from 'dashboard/composables';
 import {
   usePageCommands,
@@ -8,14 +9,10 @@ import { computed, onMounted, ref } from 'vue';
 import Avatar from 'next/avatar/Avatar.vue';
 import { useI18n } from 'vue-i18n';
 import { picoSearch } from '@chatwoot/pico-search';
-import {
-  useStoreGetters,
-  useStore,
-  useMapGetter,
-} from 'dashboard/composables/store';
+import { useStoreGetters, useStore } from 'dashboard/composables/store';
 
 import AddAgent from './AddAgent.vue';
-import EditAgent from './EditAgent.vue';
+import { useRouter } from 'vue-router';
 import BaseSettingsHeader from '../components/BaseSettingsHeader.vue';
 import SettingsLayout from '../SettingsLayout.vue';
 import Button from 'dashboard/components-next/button/Button.vue';
@@ -23,11 +20,12 @@ import Button from 'dashboard/components-next/button/Button.vue';
 const getters = useStoreGetters();
 const store = useStore();
 const { t } = useI18n();
+const { accountScopedRoute, isCloudFeatureEnabled } = useAccount();
 
 const loading = ref({});
 const showAddPopup = ref(false);
 const showDeletePopup = ref(false);
-const showEditPopup = ref(false);
+const router = useRouter();
 const agentAPI = ref({ message: '' });
 const currentAgent = ref({});
 const searchQuery = ref('');
@@ -64,7 +62,11 @@ const getAgentRoleName = agent => {
 
 // CommMate: Get per-user permissions (replaces custom roles)
 const getAgentRolePermissions = agent => {
-  return agent.access_permissions || [];
+  return (agent.access_permissions || []).filter(
+    key =>
+      isCloudFeatureEnabled('commmate_agenda') ||
+      !['agenda_manage', 'settings_agenda_manage'].includes(key)
+  );
 };
 
 // CommMate: Check if agent has additional permissions (only for non-admin agents)
@@ -73,7 +75,7 @@ const hasAdditionalPermissions = agent => {
   if (agent.role === 'administrator') {
     return false;
   }
-  return (agent.access_permissions || []).length > 0;
+  return getAgentRolePermissions(agent).length > 0;
 };
 
 const verifiedAdministrators = computed(() => {
@@ -81,10 +83,6 @@ const verifiedAdministrators = computed(() => {
     agent => agent.role === 'administrator' && agent.confirmed
   );
 });
-
-const showEditAction = agent => {
-  return currentUserId.value !== agent.id;
-};
 
 const showDeleteAction = agent => {
   if (currentUserId.value === agent.id) {
@@ -115,12 +113,8 @@ const hideAddPopup = () => {
   showAddPopup.value = false;
 };
 
-const openEditPopup = agent => {
-  showEditPopup.value = true;
-  currentAgent.value = agent;
-};
-const hideEditPopup = () => {
-  showEditPopup.value = false;
+const openSettings = agent => {
+  router.push(accountScopedRoute('agent_settings', { agentId: agent.id }));
 };
 
 const openDeletePopup = agent => {
@@ -152,9 +146,9 @@ usePageCommands(() => [
     id: 'edit_agent',
     title: t('AGENT_MGMT.EDIT.TITLE'),
     icon: 'i-lucide-pencil',
-    records: agentList.value.filter(showEditAction),
+    records: agentList.value,
     label: agent => agent.name,
-    run: openEditPopup,
+    run: openSettings,
   }),
   ...recordCommands({
     id: 'delete_agent',
@@ -239,7 +233,9 @@ usePageCommands(() => [
                   <!-- CommMate: Show per-user permissions on hover -->
                   <div
                     class="absolute ltr:left-0 rtl:right-0 z-10 hidden w-[300px] bg-n-alpha-3 backdrop-blur-[100px] rounded-xl outline outline-1 outline-n-container shadow-lg top-14 md:top-12"
-                    :class="{ 'group-hover:block': hasAdditionalPermissions(agent) }"
+                    :class="{
+                      'group-hover:block': hasAdditionalPermissions(agent),
+                    }"
                   >
                     <div class="flex flex-col gap-1 p-4">
                       <span class="text-heading-3 text-n-slate-12">
@@ -277,14 +273,14 @@ usePageCommands(() => [
               </div>
             </div>
           </div>
-          <div class="flex justify-end gap-3">
+          <div class="flex flex-wrap justify-end items-center gap-3">
             <Button
-              v-if="showEditAction(agent)"
               v-tooltip.top="$t('AGENT_MGMT.EDIT.BUTTON_TEXT')"
+              :aria-label="t('AGENT_MGMT.SETTINGS.OPEN', { name: agent.name })"
               icon="i-woot-edit-pen"
               slate
               sm
-              @click="openEditPopup(agent)"
+              @click="openSettings(agent)"
             />
             <Button
               v-if="showDeleteAction(agent)"
@@ -302,21 +298,7 @@ usePageCommands(() => [
     </template>
 
     <woot-modal v-model:show="showAddPopup" :on-close="hideAddPopup">
-      <AddAgent @close="hideAddPopup" />
-    </woot-modal>
-
-    <woot-modal v-model:show="showEditPopup" :on-close="hideEditPopup">
-      <EditAgent
-        v-if="showEditPopup"
-        :id="currentAgent.id"
-        :name="currentAgent.name"
-        :provider="currentAgent.provider"
-        :type="currentAgent.role"
-        :email="currentAgent.email"
-        :availability="currentAgent.availability_status"
-        :access-permissions="currentAgent.access_permissions || []"
-        @close="hideEditPopup"
-      />
+      <AddAgent @close="hideAddPopup" @agent-created="openSettings" />
     </woot-modal>
 
     <woot-delete-modal

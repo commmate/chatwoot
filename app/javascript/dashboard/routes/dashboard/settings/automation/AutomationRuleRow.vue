@@ -3,6 +3,7 @@ import { computed } from 'vue';
 import { useI18n } from 'vue-i18n';
 import { messageStamp } from 'shared/helpers/timeHelper';
 import { formatDelay } from 'dashboard/helper/automationHelper';
+import { bookingSummary, useBookingServices } from '../agenda/bookingFilters';
 import { useAccount } from 'dashboard/composables/useAccount';
 import HoverActions from 'dashboard/components-next/hover-actions/HoverActions.vue';
 import Icon from 'dashboard/components-next/icon/Icon.vue';
@@ -30,6 +31,17 @@ const readableDate = date => messageStamp(new Date(date), 'LLL d, yyyy');
 const readableDateWithTime = date =>
   messageStamp(new Date(date), 'LLL d, yyyy hh:mm a');
 
+const services = useBookingServices();
+const bookingEvent = computed(
+  () =>
+    ({
+      agenda_booking_created: t('AUTOMATION.EVENTS.AGENDA_BOOKING_CREATED'),
+      agenda_booking_reminder: t('AUTOMATION.EVENTS.AGENDA_BOOKING_REMINDER'),
+      agenda_booking_start: t('AUTOMATION.EVENTS.AGENDA_BOOKING_START'),
+      agenda_booking_end: t('AUTOMATION.EVENTS.AGENDA_BOOKING_END'),
+      agenda_booking_follow_up: t('AUTOMATION.EVENTS.AGENDA_BOOKING_FOLLOW_UP'),
+    })[props.automation.event_name]
+);
 const monitorIssue = computed(
   () =>
     ({
@@ -80,6 +92,7 @@ const automationActive = computed({
           <span class="truncate text-body-main text-n-slate-12">
             {{ automation.name }}
           </span>
+          <Label v-if="bookingEvent" compact :label="bookingEvent" />
           <Label
             v-if="monitorIssue"
             compact
@@ -90,9 +103,11 @@ const automationActive = computed({
             v-if="automation.execution_delay"
             compact
             :label="
-              $t('AUTOMATION.LIST.DELAY_BADGE', {
-                delay: formatDelay(automation.execution_delay),
-              })
+              automation.event_name === 'agenda_booking_reminder'
+                ? $t('AGENDA.BEFORE_BADGE', automation.execution_delay / 60)
+                : $t('AUTOMATION.LIST.DELAY_BADGE', {
+                    delay: formatDelay(automation.execution_delay),
+                  })
             "
           >
             <template #icon>
@@ -100,6 +115,9 @@ const automationActive = computed({
             </template>
           </Label>
         </div>
+        <p v-if="bookingEvent" class="break-words text-sm text-n-slate-11">
+          {{ bookingSummary(automation, services, t) }}
+        </p>
         <div
           v-if="automation.monitor_name || automation.description"
           class="flex min-w-0 items-center gap-2"

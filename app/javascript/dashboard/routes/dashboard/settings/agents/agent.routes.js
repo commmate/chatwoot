@@ -8,11 +8,31 @@ export default {
     {
       path: frontendURL('accounts/:accountId/settings/agents'),
       component: SettingsWrapper,
+      props: { keepAlive: false },
       children: [
         {
           path: '',
           redirect: to => {
             return { name: 'agent_list', params: to.params };
+          },
+        },
+        {
+          path: ':agentId/agenda',
+          name: 'agent_agenda_services',
+          redirect: to => ({
+            name: 'agent_settings',
+            params: to.params,
+            query: { tab: 'agenda' },
+          }),
+        },
+        {
+          path: ':agentId(\\d+)',
+          name: 'agent_settings',
+          component: () => import('./AgentSettings.vue'),
+          meta: {
+            reuseOnQueryChange: true,
+            featureFlag: FEATURE_FLAGS.AGENT_MANAGEMENT,
+            permissions: ['administrator', 'settings_agents_manage'],
           },
         },
         {

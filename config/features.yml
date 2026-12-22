@@ -333,3 +333,11 @@
   display_name: Sort conversations by last message
   enabled: true
   column: feature_flags_ext_1
+- name: commmate_agenda
+  display_name: CommMate Agenda and public booking
+  enabled: false
+  column: feature_flags_ext_1
+- name: commmate_booking_messages
+  display_name: CommMate local templates and booking automations
+  enabled: false
+  column: feature_flags_ext_1

@@ -20,6 +20,7 @@ import { useAbortableRequest } from 'dashboard/composables/useAbortableRequest';
 import { DURATION_UNITS } from 'dashboard/components-next/input/constants';
 import {
   AUTOMATION_RULE_EVENTS,
+  TIMED_BOOKING_EVENTS,
   AUTOMATION_ACTION_TYPES,
   CAPTAIN_CONDITION,
   DEFAULT_DELAY_MINUTES,
@@ -28,6 +29,14 @@ import AutomationRunTypeSelector from './components/AutomationRunTypeSelector.vu
 import AutomationWaitCondition from './components/AutomationWaitCondition.vue';
 import AutomationInstantTrigger from './components/AutomationInstantTrigger.vue';
 import AutomationMonitorSelect from './components/AutomationMonitorSelect.vue';
+import {
+  isBookingEvent,
+  resetBooking,
+  useBookingRule,
+  supportsLink,
+} from '../agenda/bookingRule';
+import BookingOffset from '../agenda/BookingOffset.vue';
+import BookingMessageLink from '../agenda/BookingMessageLink.vue';
 import AutomationActions from './components/AutomationActions.vue';
 
 const props = defineProps({
@@ -134,6 +143,8 @@ const isSyncingDelayState = ref(false);
 // Bumped on every open() so the wait section remounts and re-reads the rule it is given.
 const waitSectionKey = ref(0);
 
+const isBooking = computed(() => isBookingEvent(automation.value?.event_name));
+const booking = useBookingRule(automation, operators, t);
 const executionDelayInvalid = computed(
   () => isDelayed.value && !Number.isFinite(delayMinutes.value)
 );
@@ -206,7 +217,8 @@ watch(
 );
 
 watch([isDelayed, delayMinutes], () => {
-  if (!automation.value || !allowsDelayedExecution.value) return;
+  if (!automation.value || !allowsDelayedExecution.value || isBooking.value)
+    return;
   automation.value.execution_delay = isDelayed.value
     ? delayMinutes.value
     : null;
@@ -249,6 +261,7 @@ const usesCaptainCondition = computed(() =>
 
 const filterTypes = computed(() => {
   const event = eventName.value;
+  if (isBooking.value) return booking.filters.value;
   if (!event || !props.automationTypes[event]) return [];
 
   // A type the account can no longer use stays while the rule still has it, so the saved row
@@ -303,16 +316,31 @@ const filterTypes = computed(() => {
   });
 });
 
+const bookingEnabled = computed(
+  () =>
+    isCloudFeatureEnabled(FEATURE_FLAGS.AGENDA) &&
+    isCloudFeatureEnabled(FEATURE_FLAGS.BOOKING_MESSAGES)
+);
 const automationRuleEvents = computed(() =>
   AUTOMATION_RULE_EVENTS.filter(
-    event =>
-      event.key !== 'monitor_matched' ||
-      allowsMonitorEvents.value ||
-      automation.value?.event_name === 'monitor_matched'
-  ).map(event => ({
-    ...event,
-    value: t(`AUTOMATION.EVENTS.${event.value}`),
-  }))
+    event => bookingEnabled.value || !isBookingEvent(event.key)
+  )
+    .filter(
+      event =>
+        !TIMED_BOOKING_EVENTS.includes(event.key) ||
+        allowsDelayedExecution.value ||
+        event.key === eventName.value
+    )
+    .filter(
+      event =>
+        event.key !== 'monitor_matched' ||
+        allowsMonitorEvents.value ||
+        automation.value?.event_name === 'monitor_matched'
+    )
+    .map(event => ({
+      ...event,
+      value: t(`AUTOMATION.EVENTS.${event.value}`),
+    }))
 );
 
 const hasAutomationMutated = computed(() => {
@@ -327,7 +355,10 @@ const automationActionTypes = computed(() => {
     ? AUTOMATION_ACTION_TYPES
     : AUTOMATION_ACTION_TYPES.filter(({ key }) => key !== 'add_sla');
 
-  return actionTypes.map(action => ({
+  const available = isBooking.value
+    ? actionTypes.filter(action => action.key === 'send_message')
+    : actionTypes;
+  return available.map(action => ({
     ...action,
     label: t(`AUTOMATION.ACTIONS.${action.label}`),
     icon: getActionIcon(action.key),
@@ -400,9 +431,9 @@ const fetchMonitors = async () => {
   }
 };
 
-const open = (executionDelay = null) => {
+const open = (executionDelay = null, event = eventName.value) => {
   resetValidation();
-  syncDelayState(executionDelay);
+  syncDelayState(TIMED_BOOKING_EVENTS.includes(event) ? null : executionDelay);
   isOpen.value = true;
   panelRef.value?.open();
   fetchMonitors();
@@ -410,7 +441,9 @@ const open = (executionDelay = null) => {
 
 const onInstantEventChange = () => {
   automation.value.monitor_id = null;
-  props.onEventChange();
+  automation.value.execution_delay = null;
+  if (isBooking.value) resetBooking(automation.value);
+  else props.onEventChange();
 };
 
 const close = () => {
@@ -431,6 +464,7 @@ const emitSaveAutomation = () => {
   syncCustomAttributeTypes();
   const conditionsValid = isConditionsValid();
   errors.value = validateAutomation(automation.value);
+  if (isBooking.value) booking.validate(errors.value);
   if (allowsDelayedExecution.value && executionDelayInvalid.value) {
     errors.value.execution_delay = true;
   }
@@ -475,7 +509,9 @@ defineExpose({ open, close });
       </div>
       <AutomationRunTypeSelector
         v-if="
-          allowsDelayedExecution && automation.event_name !== 'monitor_matched'
+          allowsDelayedExecution &&
+          !isBooking &&
+          automation.event_name !== 'monitor_matched'
         "
         v-model="isDelayed"
       />
@@ -499,14 +535,22 @@ defineExpose({ open, close });
         ref="instantTriggerRef"
         v-model:event-name="automation.event_name"
         v-model:conditions="automation.conditions"
+        :conjunctive="isBooking"
         :events="automationRuleEvents"
         :filter-types="filterTypes"
         :errors="errors"
         :show-reset-message="!isEditMode && hasAutomationMutated"
-        :append-new-condition="appendNewCondition"
+        :append-new-condition="isBooking ? booking.append : appendNewCondition"
         :remove-filter="removeFilter"
         :on-event-change="onInstantEventChange"
       >
+        <BookingOffset
+          v-if="TIMED_BOOKING_EVENTS.includes(eventName)"
+          :key="waitSectionKey + eventName"
+          v-model="automation.execution_delay"
+          :reminder="eventName === 'agenda_booking_reminder'"
+          :invalid="Boolean(errors.execution_delay)"
+        />
         <AutomationMonitorSelect
           v-if="automation.event_name === 'monitor_matched'"
           v-model="automation.monitor_id"
@@ -517,6 +561,20 @@ defineExpose({ open, close });
           :invalid="Boolean(errors.monitor_id)"
           @retry="fetchMonitors"
         />
+        <template v-if="isBooking" #help>
+          <p v-if="errors.condition_0" class="text-xs text-n-ruby-11">
+            {{ $t('AGENDA.CHOOSE_SUBSCRIPTION') }}
+          </p>
+          <p v-if="errors.services" class="text-xs text-n-ruby-11">
+            {{ $t('AGENDA.REMOVE_MISSING') }}
+          </p>
+          <p class="mt-2 text-xs text-n-slate-11">
+            {{ $t('AGENDA.MATCH_HINT') }}
+          </p>
+          <p class="mt-1 text-xs text-n-slate-11">
+            {{ $t('AGENDA.AUTOMATION_HINT') }}
+          </p>
+        </template>
       </AutomationInstantTrigger>
       <AutomationActions
         v-model="automation.actions"
@@ -528,6 +586,11 @@ defineExpose({ open, close });
         :append-new-action="appendNewAction"
         :remove-action="removeAction"
         :reset-action="resetAction"
+      />
+      <BookingMessageLink
+        v-if="bookingEnabled && isBooking && supportsLink(automation)"
+        v-model="automation"
+        :invalid="Boolean(errors.link)"
       />
     </div>
     <template #footer>

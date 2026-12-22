@@ -98,3 +98,20 @@ remove_orphan_conversations_job:
   cron: '0 */12 * * *'
   class: 'Internal::RemoveOrphanConversationsJob'
   queue: housekeeping
+
+# CommMate Agenda uses the booking's actual start or end time.
+agenda_booking_automations:
+  cron: '* * * * *'
+  class: 'Agenda::SweepJob'
+  queue: scheduled_jobs
+
+agenda_personal_google_calendars:
+  cron: '*/5 * * * *'
+  class: 'Agenda::GoogleSyncJob'
+  queue: scheduled_jobs
+
+# Inbound availability only. Each source can enqueue at most once per hourly sweep.
+agenda_property_import:
+  cron: '0 * * * *'
+  class: 'Agenda::PropertyImportJob'
+  queue: scheduled_jobs

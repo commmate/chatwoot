@@ -126,6 +126,10 @@ const hasFilteredUnreadCounts = computed(() => {
   );
 });
 
+const hasAgenda = computed(() =>
+  isFeatureEnabledonAccount.value(accountId.value, FEATURE_FLAGS.AGENDA)
+);
+
 const hasCaptainMcpServers = computed(() => {
   return isFeatureEnabledonAccount.value(
     accountId.value,
@@ -706,6 +710,18 @@ const menuItems = computed(() => {
           },
         ]
       : []),
+    ...(hasAgenda.value &&
+    hasPermissions(['administrator', 'agenda_manage'], userPermissions.value)
+      ? [
+          {
+            name: 'Agenda',
+            label: t('AGENDA.TITLE'),
+            icon: 'i-lucide-calendar-days',
+            to: accountScopedRoute('agenda'),
+            activeOn: ['agenda'],
+          },
+        ]
+      : []),
     ...(hasMenuPermission(['administrator', 'contact_manage'])
       ? [
           {
@@ -938,6 +954,27 @@ const menuItems = computed(() => {
                 label: t('SIDEBAR.AGENTS'),
                 icon: 'i-lucide-square-user',
                 to: accountScopedRoute('agent_list'),
+                activeOn: ['agent_list', 'agent_settings'],
+              },
+            ]
+          : []),
+        ...(hasAgenda.value &&
+        hasPermissions(
+          ['administrator', 'settings_agenda_manage'],
+          userPermissions.value
+        )
+          ? [
+              {
+                name: 'Settings Agenda',
+                label: t('AGENDA.TITLE'),
+                icon: 'i-lucide-calendar-days',
+                to: accountScopedRoute('agenda_settings'),
+              },
+              {
+                name: 'Settings Calendar sync',
+                label: t('AGENDA.SYNC_TITLE'),
+                icon: 'i-lucide-calendar-sync',
+                to: accountScopedRoute('agenda_sync'),
               },
             ]
           : []),

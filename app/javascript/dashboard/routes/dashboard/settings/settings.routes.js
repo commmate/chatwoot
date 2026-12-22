@@ -5,6 +5,7 @@ import {
 } from 'dashboard/constants/permissions.js';
 
 import account from './account/account.routes';
+import agenda from './agenda/agenda.routes';
 import agent from './agents/agent.routes';
 import assignmentPolicy from './assignmentPolicy/assignmentPolicy.routes';
 import agentBot from './agentBots/agentBot.routes';
@@ -48,6 +49,7 @@ export default {
     },
     ...account.routes,
     ...agent.routes,
+    ...agenda.routes,
     ...assignmentPolicy.routes,
     ...agentBot.routes,
     ...attributes.routes,
